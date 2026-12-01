@@ -14,18 +14,9 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Vale ships no opinions of its own; the styles it checks against are
-# downloaded rather than committed. Without them it reports nothing at all and
-# exits 0, which reads exactly like a pass.
-if [ ! -d styles/Google ] || [ ! -d styles/proselint ]; then
-  echo "Fetching Vale's style packages"
-  vale sync
-fi
-
 # The prose this repository wrote. A bare `vale .` also reads the Contributor
-# Covenant, the generated changelog, OpenSpec's vendored Claude Code docs and
-# the README of every downloaded style package, and holds all of them to
-# house rules they were never written to.
+# Covenant, the generated changelog and OpenSpec's vendored Claude Code docs,
+# and holds all of them to house rules they were never written to.
 files=$(git ls-files '*.md' | grep -v '^CODE_OF_CONDUCT.md$' | grep -v '^CHANGELOG.md$' | grep -v '^\.claude/')
 
 echo "Checking:"
@@ -34,7 +25,7 @@ echo "$files"
 # VALE_REPORT is where CI wants a copy for the job summary. Locally there is
 # nowhere to put one, and the terminal already has it.
 # shellcheck disable=SC2086
-vale --output=line $files | tee "${VALE_REPORT:-/dev/null}"
+./scripts/vale.sh --output=line $files | tee "${VALE_REPORT:-/dev/null}"
 
 # Errors are the tier worth failing on — a misspelt product name, or a term
 # this repository has already decided how to spell. Warnings are advice, and
@@ -45,7 +36,7 @@ vale --output=line $files | tee "${VALE_REPORT:-/dev/null}"
 # grepping it for ":error:" matched nothing and this could not fail however
 # wrong the prose was.
 # shellcheck disable=SC2086
-if ! vale --minAlertLevel=error --output=line $files >/dev/null; then
+if ! ./scripts/vale.sh --minAlertLevel=error --output=line $files >/dev/null; then
   echo "Vale reported errors"
   exit 1
 fi
