@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.21](https://github.com/alrayyes/form-handler/compare/v2.2.20...v2.2.21) (2026-12-01)
+
+
+### Bug Fixes
+
+* **hooks:** keep the mechanics test out of the caller's repository ([2607c85](https://github.com/alrayyes/form-handler/commit/2607c85eb73abe75077439866d36072df8f00b6b))
+
 ## [2.2.20](https://github.com/alrayyes/form-handler/compare/v2.2.19...v2.2.20) (2026-12-01)
 
 
