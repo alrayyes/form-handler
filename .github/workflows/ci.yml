@@ -238,6 +238,8 @@ jobs:
         run: bun run format:check
       - name: markdownlint
         run: bun run lint:md
+      - name: Check that leftover Vale styles stay ignored
+        run: ./scripts/test-ignored-styles.sh
 
   # Biome takes every file type it supports, which in a Go repository is the
   # JSON: the tooling manifests, the linter configs, and what release-please

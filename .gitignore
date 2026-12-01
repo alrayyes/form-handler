@@ -2,3 +2,9 @@
 /dist
 /node_modules
 /.bun-cache
+
+# Style packages an earlier `vale sync` downloaded. They now ship in the Vale
+# image, but older clones still hold them. Ignored by name, because
+# styles/config/ is ours. Prettier reads this file too.
+/styles/Google/
+/styles/proselint/
