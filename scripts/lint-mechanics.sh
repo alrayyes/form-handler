@@ -21,7 +21,7 @@ else
   # Pinned, and the same version the workflow's image is built from. When
   # these two disagree the hook passes and the pipeline fails, which is the
   # failure this whole arrangement exists to avoid.
-  VERSION=18.7.0
+  VERSION=19.0.0
 
   # Outside the repository, so a second clone does not download it again and
   # no .gitignore has to know about it.

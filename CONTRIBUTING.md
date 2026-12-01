@@ -86,7 +86,7 @@ generated. Two tests hold the service to it, and both fail in either direction:
   past it. Change a limit in the code without changing the document and it goes
   red.
 
-`redocly lint` checks the document is valid OpenAPI, from the same
+The `redocly lint` command checks the document is valid OpenAPI, from the same
 `package.json` script the pre-push hook and CI both run. That is the whole
 point of the arrangement: the status table in the README quietly went years
 missing three codes, because prose has no way of noticing.
