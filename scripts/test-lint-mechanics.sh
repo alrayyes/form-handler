@@ -6,6 +6,13 @@
 # statically.
 set -euo pipefail
 
+# A hook or `git rebase --exec` in a linked worktree exports GIT_DIR, which
+# would send every git command below into the real repository. Drop it, and the
+# caller's own git config with it.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+export GIT_CONFIG_GLOBAL=/dev/null
+
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
