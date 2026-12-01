@@ -53,6 +53,10 @@ jobs:
         # gofmt never touches go.mod; this is its own canonicalizer, with no
         # check-only flag, so the fix runs and the diff is the gate.
         run: go mod edit -fmt go.mod && git diff --exit-code go.mod
+      - name: Check the Go hook wrapper
+        # The hooks run Go through this script, so it has to work from a linked
+        # worktree as well as a clone.
+        run: ./scripts/test-go-in-docker.sh
 
   # Fails only on advisories this change adds over its base (rules/dependencies.md): bun.lock
   # through bun audit, and Go through govulncheck, which reads the code as well as go.mod, so

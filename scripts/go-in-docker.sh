@@ -21,7 +21,18 @@ cd "$(dirname "$0")/.."
 GO_VERSION=1.26.9
 GO_IMAGE_DIGEST=sha256:d9c68c2c51161e12fd77e4c6320687c9cd86e1af1e3ad6e6cd63ff970641453c
 
+# In a linked worktree .git is a file naming a directory in the main clone.
+# Mount that clone's git directory at the same path, read-only, so git inside
+# the container can follow it.
+git_mount=()
+if [ -f .git ]; then
+  git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+  git_mount=(-v "$git_dir:$git_dir:ro")
+fi
+
+# The ${a[@]+…} form keeps an empty array from tripping set -u on old bash.
 docker run --rm --user "$(id -u):$(id -g)" \
+  ${git_mount[@]+"${git_mount[@]}"} \
   -v "$(pwd):/src" -w /src \
   -e GOCACHE=/gocache -v "$HOME/.cache/go-build-docker:/gocache" \
   -e GOMODCACHE=/gomod -v "$HOME/.cache/go-mod-docker:/gomod" \
