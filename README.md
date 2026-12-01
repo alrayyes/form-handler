@@ -190,12 +190,12 @@ forms:
       api_key_env: MAILGUN_EXAMPLE_COM
 ```
 
-`domain` is the sending domain as Mailgun knows it — usually `mg.example.com`
-rather than `example.com`. `region` is `us` (the default) or `eu`; which one you
-get is decided when the domain is created, and sending to the wrong one fails
-authentication rather than redirecting. `api_key_env` follows the same rule as
-the SMTP password: the file names the secret, the deployment supplies it, and an
-unset variable refuses to start.
+The `domain` key is the sending domain as Mailgun knows it — usually
+`mg.example.com` rather than `example.com`. `region` is `us` (the default) or
+`eu`; which one you get is decided when the domain is created, and sending to the
+wrong one fails authentication rather than redirecting. `api_key_env` follows
+the same rule as the SMTP password: the file names the secret, the deployment
+supplies it, and an unset variable refuses to start.
 
 A top-level `mailgun:` block sets defaults for every form, exactly as `smtp:`
 does — useful when several sending domains share one Mailgun account and only
