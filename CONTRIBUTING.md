@@ -271,9 +271,9 @@ packages, so nothing downloads Vale or its styles. `.github/vale/Dockerfile` is
 the one place the image is pinned, and Dependabot bumps it there.
 
 Both run at push as well, from the same scripts, so a pipeline should not be
-the first place you learn about a misspelt product name. `mechanics` fetches
-ltex-ls-plus on first use: around 300 MB, cached outside the repository, and
-about ten seconds a run after that. At push, it checks only the Markdown in the
+the first place you learn about a misspelt product name. `mechanics` pulls
+the image `.github/ltex/Dockerfile` pins on first use, and a run takes about
+ten seconds after that. At push, it checks only the Markdown in the
 push, and all of it when `.ltex.json` or `scripts/lint-mechanics.sh` changed, so
 a push with no prose never starts the JVM. CI, and `bun run lint:mechanics` by
 hand, check every document. The pre-push jobs run in parallel, so it costs
