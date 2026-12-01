@@ -16,6 +16,9 @@ cd "$(dirname "$0")/.."
 GOLANGCI_LINT_VERSION=v2.12.2
 GOLANGCI_LINT_IMAGE_DIGEST=sha256:5cceeef04e53efe1470638d4b4b4f5ceefd574955ab3941b2d9a68a8c9ad5240
 
+# Docker would create a missing mount source as root, which --user can't write.
+mkdir -p "$HOME/.cache/go-build-docker" "$HOME/.cache/golangci-lint-docker"
+
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$(pwd):/src" -w /src \
   -e GOCACHE=/gocache -v "$HOME/.cache/go-build-docker:/gocache" \

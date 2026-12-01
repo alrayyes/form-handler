@@ -15,9 +15,6 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Docker would create a missing mount source as root, which --user can't write.
-mkdir -p "$HOME/.cache/go-build-docker" "$HOME/.cache/go-mod-docker"
-
 failed=0
 git_() { git -c user.name=test -c user.email=test@example.com -c core.hooksPath=/dev/null "$@"; }
 

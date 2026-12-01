@@ -31,6 +31,9 @@ if [ -f .git ]; then
 fi
 
 # The ${a[@]+…} form keeps an empty array from tripping set -u on old bash.
+# Docker would create a missing mount source as root, which --user can't write.
+mkdir -p "$HOME/.cache/go-build-docker" "$HOME/.cache/go-mod-docker"
+
 docker run --rm --user "$(id -u):$(id -g)" \
   ${git_mount[@]+"${git_mount[@]}"} \
   -v "$(pwd):/src" -w /src \
