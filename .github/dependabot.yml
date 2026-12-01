@@ -111,3 +111,21 @@ updates:
       gitleaks-major:
         patterns: ["*"]
         update-types: [major]
+
+  # The stub Dockerfile that pins the ltex image scripts/lint-mechanics.sh runs,
+  # because Dependabot reads Dockerfiles and not a script. ci: because it
+  # changes the pipeline, not what ships.
+  - package-ecosystem: docker
+    directory: /.github/ltex
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      ltex:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      ltex-major:
+        patterns: ["*"]
+        update-types: [major]
