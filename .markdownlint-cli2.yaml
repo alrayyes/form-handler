@@ -23,6 +23,9 @@ ignores:
   - "**/.bun-cache/**"
   # OpenSpec's own Claude Code skills and commands, vendored by `openspec init`.
   - ".claude/**"
+  # Left behind by an earlier `vale sync` in older clones. Also in .gitignore.
+  - "styles/Google/**"
+  - "styles/proselint/**"
 
 config:
   # A pull request template has no title of its own — GitHub drops it into a
