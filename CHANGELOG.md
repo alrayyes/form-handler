@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.20](https://github.com/alrayyes/form-handler/compare/v2.2.19...v2.2.20) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci:** update ltex-cli-plus pinned digest ([78a63fa](https://github.com/alrayyes/form-handler/commit/78a63fae2d0dd86806d90ca938b25ef2ad7ec361)), closes [#203](https://github.com/alrayyes/form-handler/issues/203)
+
 ## [2.2.19](https://github.com/alrayyes/form-handler/compare/v2.2.18...v2.2.19) (2026-11-19)
 
 
