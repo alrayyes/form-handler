@@ -30,11 +30,11 @@ whoever changes it.
   runs the git hooks. There is a `package.json`, but nothing here is
   JavaScript; it exists only so those tools resolve and stay pinned.
 
-- **[gitleaks](https://github.com/gitleaks/gitleaks)** on your `PATH`, for the
-  secret scan. The pre-commit hook scans the staged changes and the pre-push
-  hook scans the whole history. CI does the same on every pull request and
-  every push to `master`, and is never path-filtered. It runs a pinned image,
-  so a newer local gitleaks can find things CI does not, and the reverse.
+- **[gitleaks](https://github.com/gitleaks/gitleaks)**, for the secret scan,
+  needs nothing beyond Docker: the hooks and CI run the image
+  `.github/gitleaks/Dockerfile` pins. The pre-commit hook scans the staged
+  changes and the pre-push hook scans the whole history. CI does the same on
+  every pull request and every push to `master`, and is never path-filtered.
 
 One command installs the linters and the git hooks:
 
