@@ -58,6 +58,9 @@ jobs:
         # worktree as well as a clone.
         run: ./scripts/test-go-in-docker.sh
 
+      - name: Check the Docker wrappers create their caches
+        run: ./scripts/test-docker-cache-dirs.sh
+
   # Fails only on advisories this change adds over its base (rules/dependencies.md): bun.lock
   # through bun audit, and Go through govulncheck, which reads the code as well as go.mod, so
   # a change to a .go file can introduce a finding too. What is already on master is the scan's
