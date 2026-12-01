@@ -11,8 +11,8 @@ whoever changes it.
 
 - **Go 1.26 or newer**, for running the service itself
   (`go run ./cmd/form-handler`) and for an editor's own tooling.
-- **Docker**, for the integration test, the container test, and every Go hook
-  command. The first starts a real mail server in a container, the second
+- **Docker**, for the integration test, the container test, Vale, and every Go
+  hook command. The first starts a real mail server in a container, the second
   starts the actual image `ko` builds, and the rest — `gofmt`, `golangci-lint`,
   `go test`, `go mod edit -fmt`, `go mod tidy` — run through a
   pinned `golang` or `golangci-lint` image (`scripts/go-in-docker.sh`,
@@ -264,6 +264,11 @@ blocks a merge teaches people to skip the hooks. Product names go in
 `styles/config/vocabularies/House/accept.txt` and in `.ltex.json`, not in an
 ignore comment — both files, because Vale and LTeX keep separate dictionaries
 and neither reads the other.
+
+`scripts/vale.sh` runs Vale from a
+[container image](https://github.com/alrayyes/vale) that carries both style
+packages, so nothing downloads Vale or its styles. `.github/vale/Dockerfile` is
+the one place the image is pinned, and Dependabot bumps it there.
 
 Both run at push as well, from the same scripts, so a pipeline should not be
 the first place you learn about a misspelt product name. `mechanics` fetches

@@ -17,6 +17,9 @@ on:
       - .vale.ini
       - .ltex.json
       - styles/**
+      - .github/vale/**
+      - scripts/vale.sh
+      - scripts/lint-prose.sh
       - scripts/lint-mechanics.sh
       - scripts/test-lint-mechanics.sh
       - .github/workflows/prose.yml
@@ -26,6 +29,9 @@ on:
       - .vale.ini
       - .ltex.json
       - styles/**
+      - .github/vale/**
+      - scripts/vale.sh
+      - scripts/lint-prose.sh
       - scripts/lint-mechanics.sh
       - scripts/test-lint-mechanics.sh
       - .github/workflows/prose.yml
@@ -38,13 +44,8 @@ concurrency:
   group: prose-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Pinned like everything else. Vale's style packages are versioned separately
-  # and fetched by `vale sync`.
-  VALE_VERSION: v3.17.1
-  # ltex-ls-plus is pinned inside scripts/lint-mechanics.sh instead, so the
-  # hook and this workflow cannot install different versions of it.
-
+# ltex-ls-plus is pinned inside scripts/lint-mechanics.sh instead, so the
+# hook and this workflow cannot install different versions of it.
 jobs:
   # Mechanics: grammar, spelling, the phonetic article. These have a right
   # answer, so this one fails the build.
@@ -81,15 +82,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-
-      - name: Install Vale
-        env:
-          GOTOOLCHAIN: auto
-        run: go install github.com/errata-ai/vale/v3/cmd/vale@${{ env.VALE_VERSION }}
-
       - name: Vale
         # The same script the pre-push hook runs, so the two cannot check
         # different files or disagree about what is worth failing on. They did

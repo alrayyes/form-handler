@@ -55,7 +55,7 @@ pre-commit:
       exclude:
         - "CODE_OF_CONDUCT.md"
         - "CHANGELOG.md"
-      run: vale {staged_files}
+      run: ./scripts/vale.sh {staged_files}
 
     # Key order, not formatting — Biome leaves that alone. Runs first so
     # Biome is the one deciding the final layout, not the other way round.
