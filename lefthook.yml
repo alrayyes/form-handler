@@ -7,7 +7,7 @@ pre-commit:
   jobs:
     # The index, not the working tree: what the commit would contain.
     - name: gitleaks
-      run: gitleaks git --staged --redact --no-banner
+      run: ./scripts/hook-tool.sh gitleaks git --staged --redact --no-banner
 
     # Through the pinned golang image (scripts/go-in-docker.sh), not the host
     # gofmt: a host toolchain can drift from what golangci-lint's own image
@@ -89,10 +89,13 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: hook-tool-test
+      run: ./scripts/test-hook-tool.sh
+
     # The whole history rather than the unpushed range: it takes well under a
     # second at this size, and CI does the same (rules/secrets.md).
     - name: gitleaks
-      run: gitleaks git --redact --no-banner
+      run: ./scripts/hook-tool.sh gitleaks git --redact --no-banner
 
     - name: test
       run: ./scripts/go-in-docker.sh 'go test ./...'
