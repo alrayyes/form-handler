@@ -4,7 +4,14 @@
     ".": {
       "release-type": "go",
       "changelog-path": "CHANGELOG.md",
-      "include-v-in-tag": true
+      "include-v-in-tag": true,
+      "extra-files": [
+        {
+          "type": "yaml",
+          "path": "api/openapi.yaml",
+          "jsonpath": "$.info.version"
+        }
+      ]
     }
   }
 }
