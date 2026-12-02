@@ -4,7 +4,7 @@
   "description": "Not a JavaScript project. This exists so commitlint can resolve the shared config it extends, which bunx alone cannot do, and so the Markdown tools are pinned like everything else.",
   "scripts": {
     "format:check": "prettier --check \"**/*.{md,yml,yaml}\"",
-    "lint:api": "redocly lint",
+    "lint:api": "sh scripts/check-openapi-version.sh && redocly lint",
     "lint:json": "biome check .",
     "lint:md": "markdownlint-cli2",
     "lint:mechanics": "./scripts/lint-mechanics.sh",
