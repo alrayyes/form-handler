@@ -16,7 +16,9 @@ info:
     checked against the list configured for that form and enforced server-side
     rather than left to the browser. A form with no origins configured accepts
     nothing.
+  # x-release-please-start-version
   version: 2.2.21
+  # x-release-please-end-version
   license:
     name: GPL-3.0-or-later
     identifier: GPL-3.0-or-later
