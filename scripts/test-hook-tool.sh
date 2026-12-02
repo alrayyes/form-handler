@@ -21,6 +21,7 @@ mkdir -p "$tmp/bin" "$tmp/nodocker" "$tmp/repo/.github"
 cat >"$tmp/bin/docker" <<FAKE
 #!/usr/bin/env sh
 printf '%s\n' "\$*" >"$tmp/args"
+exit "\${FAKE_DOCKER_EXIT:-0}"
 FAKE
 chmod +x "$tmp/bin/docker"
 
@@ -34,6 +35,11 @@ git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commi
 PATH="$tmp/bin:$PATH" "$script" shellcheck a.sh >"$tmp/log" 2>&1 || fail "the run failed: $(cat "$tmp/log")"
 grep -Fq -- "-v $tmp/repo:$tmp/repo " "$tmp/args" || fail "the tree is not mounted: $(cat "$tmp/args")"
 grep -Eq -- "$image a.sh\$" "$tmp/args" || fail "the pinned image did not get the arguments: $(cat "$tmp/args")"
+
+# The container's exit code is the hook's: a linter that fails must fail it.
+status=0
+FAKE_DOCKER_EXIT=3 PATH="$tmp/bin:$PATH" "$script" shellcheck a.sh >"$tmp/log" 2>&1 || status=$?
+[ "$status" -eq 3 ] || fail "the linter's exit code did not reach the hook: got $status"
 
 # git names the tree by its real path, so from a symlinked checkout the container
 # has to start there too, or the linter sees an empty directory and passes.
