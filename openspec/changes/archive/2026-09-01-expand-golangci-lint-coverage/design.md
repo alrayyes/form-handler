@@ -50,12 +50,12 @@ until the linters actually run.
   batches by linter or package, each in its own pull request, rather than
   gating the config change on every finding being fixed first.
 - [A `//nolint` gets reached for out of convenience rather than because the
-  finding is genuinely a false positive] → `nolintlint`'s
+finding is genuinely a false positive] → `nolintlint`'s
   `require-explanation`/`require-specific` settings force a named linter and
   a reason on every one, which at least makes each one visible in review;
   the reviewer still has to judge whether the reason holds.
 - [`testifylint`'s `enable-all` or `gocritic`/`revive` surface a large volume
-  of low-value style findings] → Each is still gated by its own linter name
+of low-value style findings] → Each is still gated by its own linter name
   in a `//nolint` where it's genuinely not worth fixing; nothing here commits
   to fixing 100% of findings, only to not silently disabling a linter that's
   mostly right.

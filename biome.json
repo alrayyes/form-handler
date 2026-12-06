@@ -6,7 +6,19 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**/*.json"]
+    "includes": [
+      "**/*.json",
+      "**/*.md",
+      "**/*.yml",
+      "**/*.yaml",
+      "!node_modules",
+      "!.bun-cache",
+      "!dist",
+      "!bun.lock",
+      "!go.sum",
+      "!CHANGELOG.md",
+      "!.claude"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -17,5 +29,21 @@
   },
   "assist": {
     "enabled": false
+  },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    },
+    "formatter": {
+      "enabled": true
+    },
+    "linter": {
+      "enabled": false
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": true
+    }
   }
 }

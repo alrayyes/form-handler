@@ -24,15 +24,6 @@ pre-commit:
       run: ./scripts/go-in-docker.sh 'go mod edit -fmt go.mod'
       stage_fixed: true
 
-    # Prettier decides the layout, markdownlint then judges what Prettier
-    # produced. The other order has markdownlint fixing something Prettier is
-    # about to overwrite.
-    - name: prettier
-      glob: "*.{md,yml,yaml}"
-      exclude: ".claude/"
-      run: bunx prettier --write {staged_files}
-      stage_fixed: true
-
     - name: markdownlint
       glob: "*.md"
       exclude: ".claude/"
@@ -50,7 +41,7 @@ pre-commit:
       # generated line.
       #
       # Vale is the one linter whose exclusions cannot live in its own config,
-      # so unlike Prettier and markdownlint it has to be told twice. When it
+      # so unlike Biome and markdownlint it has to be told twice. When it
       # was only told once, correcting the changelog by hand was impossible.
       exclude:
         - "CODE_OF_CONDUCT.md"
@@ -64,10 +55,10 @@ pre-commit:
       run: bunx sort-package-json {staged_files}
       stage_fixed: true
 
-    # Biome owns every file type it supports, which here is the JSON and
-    # nothing else. It formats and lints in one pass, so this is both.
+    # Biome owns every file type it supports, which here is JSON, Markdown and
+    # YAML. It formats and lints in one pass, so this is both.
     - name: biome
-      glob: "*.json"
+      glob: "*.{json,md,yml,yaml}"
       run: bunx biome check --write {staged_files}
       stage_fixed: true
 
@@ -124,12 +115,6 @@ pre-push:
     # staged commit.
     - name: go-mod-fmt
       run: ./scripts/go-in-docker.sh 'go mod edit -fmt go.mod && git diff --exit-code go.mod'
-
-    # These are `package.json` scripts rather than the commands spelled out,
-    # because CI runs the same ones and a literal copied into two files drifts
-    # the first time somebody edits one of them.
-    - name: prettier
-      run: bun run format:check
 
     - name: markdownlint
       run: bun run lint:md

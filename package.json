@@ -3,7 +3,7 @@
   "private": true,
   "description": "Not a JavaScript project. This exists so commitlint can resolve the shared config it extends, which bunx alone cannot do, and so the Markdown tools are pinned like everything else.",
   "scripts": {
-    "format:check": "prettier --check \"**/*.{md,yml,yaml}\"",
+    "format:check": "biome format .",
     "lint:api": "sh scripts/check-openapi-version.sh && redocly lint",
     "lint:json": "biome check .",
     "lint:md": "markdownlint-cli2",
@@ -25,7 +25,6 @@
     "@redocly/cli": "2.84.0",
     "lefthook": "2.2.4",
     "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.1",
     "sort-package-json": "4.1.0"
   },
   "packageManager": "bun@1.3.14",
