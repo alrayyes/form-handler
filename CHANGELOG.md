@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.22](https://github.com/alrayyes/form-handler/compare/v2.2.21...v2.2.22) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ci:** repin ltex-cli-plus 19.0.0 to its current digest ([#231](https://github.com/alrayyes/form-handler/issues/231)) ([e42bf90](https://github.com/alrayyes/form-handler/commit/e42bf9067666ea50b4274bb8ed2af00db5760240))
+
 ## [2.2.21](https://github.com/alrayyes/form-handler/compare/v2.2.20...v2.2.21) (2026-12-01)
 
 
