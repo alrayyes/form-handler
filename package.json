@@ -3,6 +3,7 @@
   "private": true,
   "description": "Not a JavaScript project. This exists so commitlint can resolve the shared config it extends, which bunx alone cannot do, and so the Markdown tools are pinned like everything else.",
   "scripts": {
+    "format:check": "biome format .",
     "lint:api": "sh scripts/check-openapi-version.sh && redocly lint",
     "lint:json": "biome check .",
     "lint:md": "markdownlint-cli2",

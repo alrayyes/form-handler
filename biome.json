@@ -8,6 +8,9 @@
   "files": {
     "includes": [
       "**/*.json",
+      "**/*.md",
+      "**/*.yml",
+      "**/*.yaml",
       "!node_modules",
       "!.bun-cache",
       "!dist",
