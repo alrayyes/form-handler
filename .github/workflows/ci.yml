@@ -218,9 +218,9 @@ jobs:
       - name: go test -tags=integration
         run: go test -race -tags=integration ./...
 
-  # Layout first, then structure. Prettier decides what the Markdown looks like
-  # and markdownlint judges what Prettier produced; the other order has
-  # markdownlint fixing something Prettier is about to overwrite.
+  # Layout first, then structure. Biome decides what the Markdown looks like
+  # and markdownlint judges what Biome produced; the other order has
+  # markdownlint fixing something Biome is about to overwrite.
   prose:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -233,7 +233,7 @@ jobs:
         # Frozen, so a drifted lockfile fails the job rather than silently
         # resolving to something nobody committed.
         run: bun install --frozen-lockfile
-      - name: prettier --check
+      - name: biome format
         # YAML as well as Markdown. Every workflow, every config: it is the
         # other format Biome does not take, and this job is where it lands.
         # The glob lives in package.json so the pre-push hook runs this exact

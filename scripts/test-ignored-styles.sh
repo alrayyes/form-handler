@@ -32,7 +32,7 @@ git add -A
 git -c user.name=test -c user.email=test@example.com -c core.hooksPath=/dev/null commit -qm tree
 ln -s "$root/node_modules" node_modules
 
-# Badly formatted for Prettier and too long for markdownlint.
+# Badly formatted for Biome and too long for markdownlint.
 for style in Google proselint; do
   mkdir -p "styles/$style"
   printf 'extends:    existence\n' >"styles/$style/Rule.yml"

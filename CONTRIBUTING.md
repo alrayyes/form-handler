@@ -25,7 +25,7 @@ whoever changes it.
   current: when the two disagree, the hook passes and the pipeline fails, and
   the reason is not obvious from the failure.
 - **[bun](https://bun.sh)** for the tooling that is not Go — commitlint,
-  Prettier, markdownlint, Biome, the [Redocly](https://redocly.com/docs/cli)
+  Biome, markdownlint, Biome, the [Redocly](https://redocly.com/docs/cli)
   that lints the API description, and the [lefthook](https://lefthook.dev) that
   runs the git hooks. There is a `package.json`, but nothing here is
   JavaScript; it exists only so those tools resolve and stay pinned.
@@ -234,7 +234,7 @@ The same commands the hooks run, so a green pre-push means a green lint
 stage: `gofmt` over the Go at commit, `golangci-lint` over the Go at push
 (it type-checks whole packages, so scoping it to staged files would not
 have made it any faster — the cost is the same whether it is paid once a
-push or on every commit), Prettier over the Markdown and the YAML and then
+push or on every commit), Biome over the Markdown and the YAML and then
 markdownlint over the Markdown, Biome over the JSON, `redocly lint` over
 the API description (at push only: it reads the whole `apis` list, so at
 commit it would judge files the commit doesn't contain), `go test` with the
@@ -279,8 +279,8 @@ a push with no prose never starts the JVM. CI, and `bun run lint:mechanics` by
 hand, check every document. The pre-push jobs run in parallel, so it costs
 roughly what the whole hook used to.
 
-Prettier decides Markdown layout and markdownlint judges what Prettier
-produced. If the two ever disagree, Prettier wins and the markdownlint rule
+Biome decides Markdown layout and markdownlint judges what Biome
+produced. If the two ever disagree, Biome wins and the markdownlint rule
 comes off — two tools with an opinion about the same character is a hook that
 fails twice and fixes nothing.
 
