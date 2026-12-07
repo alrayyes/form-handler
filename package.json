@@ -19,10 +19,10 @@
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@redocly/cli": "2.84.0",
+    "@redocly/cli": "2.87.0",
     "lefthook": "2.2.4",
     "markdownlint-cli2": "0.24.2",
     "sort-package-json": "4.1.0"
