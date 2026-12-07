@@ -80,6 +80,8 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: dependabot-auto-merge-test
+      run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
     - name: hook-tool-test
       run: ./scripts/test-hook-tool.sh
 

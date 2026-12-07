@@ -7,8 +7,8 @@ name: dependabot auto-merge
 on:
   pull_request_target:
 
-permissions:
-  contents: read
+# Only the job below gets any.
+permissions: {}
 
 # A push to a still-open Dependabot PR re-fires this before the last run
 # finished arming auto-merge - cancel the stale one rather than running both.
@@ -18,14 +18,14 @@ concurrency:
 
 jobs:
   auto-merge:
-    # pull_request_target runs with a write-capable token against the base
-    # branch, so it must never check out or run the pull request's code. It does
-    # not: every step below talks to the API and nothing else.
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # pull_request_target runs with secrets against the base branch, so it must
+    # never check out or run the pull request's code. It does not: every step
+    # below talks to the API and nothing else. The gate takes only a pull
+    # request Dependabot opened from a branch of this repository.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
       pull-requests: write
     steps:
       - name: Fetch the update's metadata
@@ -34,9 +34,11 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # RELEASE_TOKEN, not GITHUB_TOKEN: a GITHUB_TOKEN merge starts no
+      # workflows, so release.yml would never run for the merged bump.
       - name: Enable auto-merge
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
         run: |
