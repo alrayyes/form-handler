@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.24](https://github.com/alrayyes/form-handler/compare/v2.2.23...v2.2.24) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/klauspost/compress from 1.18.7 to 1.20.2 ([#263](https://github.com/alrayyes/form-handler/issues/263)) ([a888372](https://github.com/alrayyes/form-handler/commit/a888372321b32fc532615f40ede39e6151fb8777))
+
 ## [2.2.23](https://github.com/alrayyes/form-handler/compare/v2.2.22...v2.2.23) (2026-12-14)
 
 
