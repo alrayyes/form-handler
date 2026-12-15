@@ -129,6 +129,23 @@ body are covered without Docker. What still needs Mailpit is the last claim,
 and it is the one worth keeping: that a real mail server accepts what we
 compose.
 
+The code that reads what a stranger sends is fuzzed: the submission body and
+its validation (`internal/contact`), the forwarding headers and trusted proxy
+list (`internal/clientip`) and what reaches the log (`internal/logsafe`). A plain
+`go test ./...` replays the seeds, the `f.Add` calls plus the files under each
+package's `testdata/fuzz/`, so they run on every push. The fuzzing itself is a
+separate pass that you run before a release or after touching one of those
+parsers. Fuzzing takes one package and one target at a time:
+
+```sh
+scripts/go-in-docker.sh go test ./internal/contact -run='^$' -fuzz='^FuzzSubmissionBody$' -fuzztime=30s
+```
+
+The targets are `FuzzString`, `FuzzResolver`, `FuzzValidate` and
+`FuzzSubmissionBody`. If it finds a crash, Go writes the input under
+`testdata/fuzz/<target>/`. Fix the bug, then commit that file with the fix, so
+the input stays a regression test.
+
 Every new behaviour and every bug fix gets a test. Test behaviour at the
 boundaries rather than private internals, and don't chase a coverage number.
 

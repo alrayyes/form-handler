@@ -1,0 +1,2 @@
+go test fuzz v1
+string("{\"name\":\"\\ud800\",\"email\":\"a@b.c\",\"message\":\"A message long enough to pass.\"}")
