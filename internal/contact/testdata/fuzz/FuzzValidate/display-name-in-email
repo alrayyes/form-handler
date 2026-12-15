@@ -1,0 +1,5 @@
+go test fuzz v1
+string("Ada")
+string("Ada <ada@example.com>")
+string("A message long enough to pass.")
+string("")
