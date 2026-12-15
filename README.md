@@ -427,6 +427,44 @@ digest cannot, which is the difference between knowing what is running and
 assuming it. `form-handler --version` inside the container tells you which release
 a digest is, so pinning a digest no longer means losing the version.
 
+### Hardening the container
+
+The image has no `HEALTHCHECK` of its own, because `ko` can't set one. Add it in
+your compose file, along with the flags that take away what the service never
+uses. This runs against the published image; with the mail server beside it,
+`docker compose ps` shows both as healthy after a few seconds.
+
+```yaml
+services:
+  form-handler:
+    image: ghcr.io/alrayyes/form-handler:latest # pin the digest, as below
+    ports:
+      - "8080:8080"
+    environment:
+      MAIL_FROM: site@example.com
+      MAIL_TO: info@example.com
+      ALLOWED_ORIGINS: https://www.example.com
+      SMTP_ADDR: mailpit:1025
+    # The service writes nothing to disk and needs no capability.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
+    # No shell or curl in a distroless image, so the binary probes itself.
+    healthcheck:
+      test: ["CMD", "/ko-app/form-handler", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+```
+
+Raise `mem_limit` if you handle large forms. The image already runs as a
+non-root user, so there is nothing to add for that.
+
 ## Reports
 
 Every push to `master` with a green pipeline publishes its reports:
