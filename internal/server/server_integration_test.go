@@ -222,7 +222,9 @@ func TestHealthzAnswersWithoutTouchingSMTP(t *testing.T) {
 
 	// The SMTP address above is deliberately unreachable: liveness must not
 	// depend on the mail server being up.
-	require.Equal(t, http.StatusOK, res.StatusCode)
+	t.Run("liveness answers 200 with the mail server unreachable", func(t *testing.T) {
+		require.Equal(t, http.StatusOK, res.StatusCode)
+	})
 }
 
 func start(t *testing.T, cfg config.Config) *httptest.Server {

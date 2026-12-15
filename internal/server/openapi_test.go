@@ -266,13 +266,18 @@ func TestTheAliasIsTheDefaultFormItself(t *testing.T) {
 	require.NoError(t, err)
 
 	first := specSend(mux, http.MethodPost, "/contact", specBody, specOrigin)
-	require.Equal(t, http.StatusBadGateway, first.Code,
-		"the setup never reached the mailer, so it never spent the allowance")
 
-	second := specSend(mux, http.MethodPost, "/contact/default", specBody, specOrigin)
+	t.Run("the first request through the alias spends the allowance", func(t *testing.T) {
+		require.Equal(t, http.StatusBadGateway, first.Code,
+			"the setup never reached the mailer, so it never spent the allowance")
+	})
 
-	assert.Equal(t, http.StatusTooManyRequests, second.Code,
-		"/contact and /contact/default kept separate allowances, so they are not the same form")
+	t.Run("the named form then shares that allowance", func(t *testing.T) {
+		second := specSend(mux, http.MethodPost, "/contact/default", specBody, specOrigin)
+
+		assert.Equal(t, http.StatusTooManyRequests, second.Code,
+			"/contact and /contact/default kept separate allowances, so they are not the same form")
+	})
 }
 
 // loadSpec reads the document into the responses it claims the service returns.
