@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/alrayyes/form-handler/compare/v2.3.0...v2.4.0) (2026-12-15)
+
+
+### Features
+
+* add /readyz and drain on sigterm ([#272](https://github.com/alrayyes/form-handler/issues/272)) ([7549a58](https://github.com/alrayyes/form-handler/commit/7549a58d5dcd23041c8ee580ff90a4354c78487a))
+
 ## [2.3.0](https://github.com/alrayyes/form-handler/compare/v2.2.25...v2.3.0) (2026-12-15)
 
 
