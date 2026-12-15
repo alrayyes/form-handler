@@ -64,8 +64,8 @@ the files it lists.
 
 ## Commits, pull requests and merging
 
-- Conventional Commits, checked by commitlint. Subject under 50 characters,
-  lowercase, no full stop.
+- Conventional Commits, checked by commitlint, which allows a header of 100
+  characters. Aim for 50, lowercase, with no full stop.
 - `feat:`, `fix:` and `perf:` cut a release, so `.ci/check-release-type`
   rejects one that changes no logic path. Docs, tests and CI changes are
   `docs:`, `test:` or `ci:`.
@@ -74,8 +74,9 @@ the files it lists.
   have to be conventional.
 - Work lands through a pull request. Never push to `master`.
 - Merge with `gh pr merge <n> --squash --delete-branch`.
-- Don't hand-edit `CHANGELOG.md` or `.release-please-manifest.json`.
-  release-please owns them.
+- Don't hand-edit `CHANGELOG.md`, `.release-please-manifest.json` or the
+  version in `api/openapi.yaml`. release-please owns them, and
+  `scripts/check-openapi-version.sh` checks the spec's copy.
 
 ## Releases
 
@@ -84,7 +85,8 @@ and the same workflow then builds the binaries with goreleaser (told to leave
 the version and notes alone) and pushes the image with `ko`. It's one
 workflow because a tag pushed with `GITHUB_TOKEN` starts no other run.
 
-Automated pushes set `LEFTHOOK=0`, because the job has no Docker for the hooks.
+The workflows set `LEFTHOOK=0`, because `bun install` runs `lefthook install`
+and no CI job should fire the repo's hooks.
 
 ## Gotchas
 
