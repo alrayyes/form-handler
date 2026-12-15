@@ -292,6 +292,15 @@ is automated. Unknown fields are rejected outright.
 mail server being briefly unreachable is not a reason for an orchestrator to
 restart a process that is answering perfectly well.
 
+`GET /readyz` is the one to route traffic by. It answers `{"status":"ready"}`
+when every form's mail server (or Mailgun) answers, and `503` with
+`{"status":"unavailable"}` when one doesn't, within two seconds. It sends no
+mail, and it reuses its answer for five seconds, so polling it is cheap. When
+the process gets `SIGTERM` it answers `503` too, while it keeps serving, so a
+load balancer stops sending requests before the listener closes. Use
+`/healthz` to decide whether to restart and `/readyz` to decide whether to
+send traffic.
+
 The whole contract is written down in [`api/openapi.yaml`](api/openapi.yaml),
 and [rendered as an API reference][api]:
 every status in that table, what the request body accepts, and the headers a
@@ -357,9 +366,9 @@ read-through:
 docker logs form-handler | jq 'select(.status >= 400)'
 ```
 
-**Health checks are at `debug`.** An orchestrator probes `/healthz` every few
-seconds, and at `info` that would be the only thing anybody ever saw. Set
-`LOG_LEVEL=debug` to see them:
+**Health checks are at `debug`.** An orchestrator probes `/healthz` and
+`/readyz` every few seconds, and at `info` that would be the only thing
+anybody ever saw. Set `LOG_LEVEL=debug` to see them:
 
 ```sh
 LOG_LEVEL=debug form-handler
