@@ -305,9 +305,10 @@ That happens in one workflow rather than two, because a tag pushed with
 recursive runs. So the build is a second job in the same run, gated on
 release-please saying it created a release.
 
-**Merge with a squash.** The pull request title is the commit release-please
-reads, so it has to be a Conventional Commit, and the `pr-title` check enforces
-that.
+**Merge with a squash.** The squash commit is what release-please reads. GitHub
+titles it with the pull request title when the branch has several commits and
+with the commit's own subject when it has one, so both have to be Conventional
+Commits. commitlint checks the commits and the `pr-title` check the title.
 
 ```sh
 gh pr merge <n> --squash --delete-branch
