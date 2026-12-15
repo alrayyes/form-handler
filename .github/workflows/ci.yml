@@ -21,6 +21,9 @@ env:
   # The same version the pre-commit hook runs. When these two disagree the hook
   # passes and the pipeline fails, and the reason is not obvious from the failure.
   GOLANGCI_LINT_VERSION: v2.12.2
+  # bun install runs lefthook install through the prepare script; no job here
+  # commits, but none should ever fire the repo hooks either.
+  LEFTHOOK: "0"
 
 jobs:
   lint:
@@ -353,7 +356,7 @@ jobs:
   # requests and is left out of needs. This job checks the assembled site on
   # pull requests too; only `deploy` waits for master.
   reports:
-    needs: [lint, test, integration, prose, json, api, image, container]
+    needs: [lint, test, integration, prose, json, api, audit, image, container]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

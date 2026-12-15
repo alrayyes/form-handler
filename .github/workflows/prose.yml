@@ -42,6 +42,10 @@ on:
 permissions:
   contents: read
 
+# No job here should fire the repo hooks.
+env:
+  LEFTHOOK: "0"
+
 concurrency:
   group: prose-${{ github.ref }}
   cancel-in-progress: true
