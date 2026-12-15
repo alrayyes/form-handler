@@ -292,6 +292,17 @@ jobs:
         # diff; what gets linted is the `apis` list in redocly.yaml either way.
         run: bun run lint:api -- --format=github-actions
 
+  # release.yml hands .goreleaser.yml to goreleaser only once a tag exists, so a
+  # broken file would otherwise surface mid-release. The same script and the
+  # same pinned image the pre-push hook uses.
+  goreleaser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: goreleaser check
+        run: ./scripts/hook-tool.sh goreleaser check
+
   # A hook is something you can skip, and the version number depends on these
   # messages being right, so the whole branch is checked here as well.
   commits:

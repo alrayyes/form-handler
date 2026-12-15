@@ -92,6 +92,11 @@ pre-push:
     - name: release-type-test
       run: .ci/test-check-release-type && shellcheck .ci/check-release-type .ci/check-release-type-staged .ci/test-check-release-type
 
+    # The same file release.yml hands to goreleaser, validated before a tag
+    # finds out it is broken. Runs from the image .github/goreleaser/ pins.
+    - name: goreleaser-check
+      run: ./scripts/hook-tool.sh goreleaser check
+
     # The whole history rather than the unpushed range: it takes well under a
     # second at this size, and CI does the same (rules/secrets.md).
     - name: gitleaks
