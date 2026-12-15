@@ -102,6 +102,14 @@ pre-push:
         - "scripts/test-dependabot-auto-merge.sh"
         - ".github/workflows/dependabot-auto-merge.yml"
       run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
+    - name: build-docs-test
+      glob:
+        - "scripts/build-docs.sh"
+        - "scripts/test-build-docs.sh"
+        - "scripts/build-reports.sh"
+        - "docs/*"
+        - "api/*"
+      run: ./scripts/test-build-docs.sh && shellcheck scripts/build-docs.sh scripts/test-build-docs.sh
     - name: hook-tool-test
       glob:
         - "scripts/hook-tool.sh"

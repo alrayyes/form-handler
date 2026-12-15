@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>form-handler API reference</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      // The version is pinned in the URL: an unpinned one tracks whatever
+      // Scalar ships next, and this page would change with nobody reviewing it.
+      // The proxy option stays unset on purpose. Setting it would send every "try it"
+      // request through a third party, and without it they go straight from the
+      // browser and meet this service's own CORS policy.
+      import { createApiReference } from "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.0/esm.js";
+      createApiReference("#app", { url: "../api/openapi.yaml" });
+    </script>
+  </body>
+</html>
