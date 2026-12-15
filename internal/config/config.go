@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/mail"
 	"net/url"
 	"os"
@@ -17,6 +18,8 @@ import (
 	"time"
 
 	"github.com/alrayyes/form-handler/internal/contact"
+	"github.com/spf13/pflag"
+	"github.com/spf13/viper"
 	"gopkg.in/yaml.v3"
 )
 
@@ -88,7 +91,89 @@ type Mailgun struct {
 // narrow on purpose: this ends up in a URL and in a log line.
 var formID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 
-// Load builds the configuration from the environment.
+// Flag names. Each has an environment variable of the same name upper-cased
+// with underscores, which is the spelling the README documents.
+const (
+	flagAddr           = "addr"
+	flagLogLevel       = "log-level"
+	flagTrustedProxies = "trusted-proxies"
+	flagFormsFile      = "forms-file"
+)
+
+// BindFlags defines the settings that can also be given on the command line.
+// The command and the loader share it, so the server and --healthcheck read an
+// address through one path.
+func BindFlags(fs *pflag.FlagSet) {
+	fs.String(flagAddr, DefaultAddr, "listen address (env ADDR)")
+	fs.String(flagLogLevel, "info", "debug, info, warn or error (env LOG_LEVEL)")
+	fs.String(flagTrustedProxies, "", "comma-separated proxy CIDRs or IPs whose X-Forwarded-For is believed (env TRUSTED_PROXIES)")
+	fs.String(flagFormsFile, "", "path to a forms file, replacing the MAIL_* form (env FORMS_FILE)")
+}
+
+// settings is what the flags and the environment say, before it is turned into
+// a Config. Strings throughout so a bad value is reported by name here, not as
+// a decoding error from the library.
+type settings struct {
+	Addr             string `mapstructure:"addr"`
+	LogLevel         string `mapstructure:"log_level"`
+	TrustedProxies   string `mapstructure:"trusted_proxies"`
+	FormsFile        string `mapstructure:"forms_file"`
+	MailFrom         string `mapstructure:"mail_from"`
+	MailTo           string `mapstructure:"mail_to"`
+	AllowedOrigins   string `mapstructure:"allowed_origins"`
+	RateLimitPerHour string `mapstructure:"rate_limit_per_hour"`
+	SMTPAddr         string `mapstructure:"smtp_addr"`
+	SMTPUsername     string `mapstructure:"smtp_username"`
+	SMTPPassword     string `mapstructure:"smtp_password"`
+}
+
+// read resolves every setting with one precedence: a flag that was passed, then
+// the environment, then the default.
+func read(fs *pflag.FlagSet) (settings, error) {
+	v := viper.New()
+
+	for key, flag := range map[string]string{
+		"addr":            flagAddr,
+		"log_level":       flagLogLevel,
+		"trusted_proxies": flagTrustedProxies,
+		"forms_file":      flagFormsFile,
+	} {
+		if err := v.BindPFlag(key, fs.Lookup(flag)); err != nil {
+			return settings{}, fmt.Errorf("bind --%s: %w", flag, err)
+		}
+	}
+
+	// Unmarshal only sees keys the library knows about, and an environment
+	// variable nobody named is not one of them.
+	for _, key := range []string{
+		"addr", "log_level", "trusted_proxies", "forms_file",
+		"mail_from", "mail_to", "allowed_origins", "rate_limit_per_hour",
+		"smtp_addr", "smtp_username", "smtp_password",
+	} {
+		if err := v.BindEnv(key); err != nil {
+			return settings{}, fmt.Errorf("bind %s: %w", key, err)
+		}
+	}
+	v.SetDefault("smtp_addr", DefaultSMTPAddr)
+
+	var s settings
+	if err := v.Unmarshal(&s); err != nil {
+		return settings{}, fmt.Errorf("read settings: %w", err)
+	}
+
+	return s, nil
+}
+
+// Load builds the configuration from the environment alone.
+func Load() (Config, error) {
+	fs := pflag.NewFlagSet("form-handler", pflag.ContinueOnError)
+	BindFlags(fs)
+
+	return LoadFlags(fs)
+}
+
+// LoadFlags builds the configuration from fs, which BindFlags defined and the
+// command line populated, and from the environment behind it.
 //
 // FORMS_FILE, if set, is the whole story — every form comes from that file and
 // MAIL_FROM and friends are ignored, because a half-file-half-environment
@@ -96,53 +181,89 @@ var formID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 // production. Without it, the MAIL_* variables describe a single form served at
 // both /contact and /contact/default, which is what a one-site deployment wants
 // and what every version before multi-form support did.
-func Load() (Config, error) {
-	cfg := Config{Addr: env("ADDR", DefaultAddr)}
-
-	level, err := parseLevel(env("LOG_LEVEL", "info"))
+func LoadFlags(fs *pflag.FlagSet) (Config, error) {
+	s, err := read(fs)
 	if err != nil {
 		return Config{}, err
 	}
-	cfg.LogLevel = level
 
-	if raw := os.Getenv("TRUSTED_PROXIES"); strings.TrimSpace(raw) != "" {
-		for p := range strings.SplitSeq(raw, ",") {
-			if p = strings.TrimSpace(p); p != "" {
-				cfg.TrustedProxies = append(cfg.TrustedProxies, p)
-			}
-		}
+	level, err := parseLevel(s.LogLevel)
+	if err != nil {
+		return Config{}, err
 	}
 
-	if path := os.Getenv("FORMS_FILE"); path != "" {
-		forms, err := LoadForms(path)
+	cfg := Config{Addr: s.Addr, LogLevel: level, TrustedProxies: splitList(s.TrustedProxies)}
+
+	if s.FormsFile != "" {
+		forms, err := LoadForms(s.FormsFile)
 		if err != nil {
 			return Config{}, err
 		}
 		cfg.Forms = forms
-
-		return cfg, nil
+	} else {
+		form, err := formFromSettings(s)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.Forms = []Form{form}
 	}
 
-	form, err := formFromEnv()
-	if err != nil {
+	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
-	cfg.Forms = []Form{form}
 
 	return cfg, nil
 }
 
-// formFromEnv builds the single form a deployment with no forms file gets.
-func formFromEnv() (Form, error) {
+// ListenAddr resolves just the listen address, by the same precedence Load uses.
+// --healthcheck needs it and nothing else, and must not fail because a form's
+// settings are missing from the environment of a probe process.
+func ListenAddr(fs *pflag.FlagSet) (string, error) {
+	s, err := read(fs)
+	if err != nil {
+		return "", err
+	}
+
+	if _, _, err := net.SplitHostPort(s.Addr); err != nil {
+		return "", fmt.Errorf("%w: %q: %w", ErrAddrInvalid, s.Addr, err)
+	}
+
+	return s.Addr, nil
+}
+
+// Validate checks the configuration as a whole. It is the one place Load asks,
+// after everything has been read.
+func (c Config) Validate() error {
+	if _, _, err := net.SplitHostPort(c.Addr); err != nil {
+		return fmt.Errorf("%w: %q: %w", ErrAddrInvalid, c.Addr, err)
+	}
+
+	return validate(c.Forms)
+}
+
+// splitList reads a comma-separated setting, dropping blanks.
+func splitList(raw string) []string {
+	var out []string
+	for p := range strings.SplitSeq(raw, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+
+	return out
+}
+
+// formFromSettings builds the single form a deployment with no forms file gets.
+func formFromSettings(s settings) (Form, error) {
 	form := Form{
 		ID:      DefaultFormID,
-		From:    os.Getenv("MAIL_FROM"),
-		To:      os.Getenv("MAIL_TO"),
+		From:    s.MailFrom,
+		To:      s.MailTo,
 		Subject: contact.DefaultSubject,
 		SMTP: &SMTP{
-			Addr:     env("SMTP_ADDR", DefaultSMTPAddr),
-			Username: os.Getenv("SMTP_USERNAME"),
-			Password: os.Getenv("SMTP_PASSWORD"),
+			Addr:     s.SMTPAddr,
+			Username: s.SMTPUsername,
+			Password: s.SMTPPassword,
 			Timeout:  DefaultSMTPTimeout,
 		},
 	}
@@ -160,27 +281,18 @@ func formFromEnv() (Form, error) {
 
 	// No default. There is no origin that is right for everybody, and the
 	// consequence of guessing is somebody else's page using this mailbox.
-	origins := os.Getenv("ALLOWED_ORIGINS")
-	if strings.TrimSpace(origins) == "" {
+	form.Origins = splitList(s.AllowedOrigins)
+	if len(form.Origins) == 0 && strings.TrimSpace(s.AllowedOrigins) == "" {
 		return Form{}, ErrOriginsRequiredWhenNoFormsFile
-	}
-	for o := range strings.SplitSeq(origins, ",") {
-		if o = strings.TrimSpace(o); o != "" {
-			form.Origins = append(form.Origins, o)
-		}
 	}
 
 	form.RateLimitPerHour = DefaultRateLimitPerHour
-	if raw := os.Getenv("RATE_LIMIT_PER_HOUR"); raw != "" {
-		n, err := strconv.Atoi(raw)
+	if s.RateLimitPerHour != "" {
+		n, err := strconv.Atoi(s.RateLimitPerHour)
 		if err != nil {
 			return Form{}, fmt.Errorf("%w: %w", ErrRateLimitNotANumber, err)
 		}
 		form.RateLimitPerHour = n
-	}
-
-	if err := validate([]Form{form}); err != nil {
-		return Form{}, err
 	}
 
 	return form, nil
@@ -575,14 +687,6 @@ func validOrigin(o string) error {
 	}
 
 	return nil
-}
-
-func env(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-
-	return fallback
 }
 
 // describe names a form for an error message: its id where it has one, and its

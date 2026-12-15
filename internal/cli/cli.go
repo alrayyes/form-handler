@@ -25,6 +25,7 @@ import (
 	"github.com/alrayyes/form-handler/internal/config"
 	"github.com/alrayyes/form-handler/internal/server"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // ErrHealthcheckBadStatus is returned when the probe reaches the server but
@@ -106,12 +107,12 @@ func newRootCommand(version string, stdout io.Writer) *cobra.Command {
 		// twice — once as JSON on stdout and once as prose on stderr — and
 		// left whoever was reading them wondering whether two things had gone
 		// wrong or one thing had been said twice.
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			if healthcheck {
-				return probe()
+				return probe(cmd.Flags())
 			}
 
-			return run(version, stdout)
+			return run(version, stdout, cmd.Flags())
 		},
 	}
 
@@ -119,6 +120,9 @@ func newRootCommand(version string, stdout io.Writer) *cobra.Command {
 	// no wget and no curl for a container healthcheck to run. The binary is the
 	// only executable in there, so it has to be able to probe itself.
 	cmd.Flags().BoolVar(&healthcheck, "healthcheck", false, "probe the local /healthz and exit")
+	// The server and the probe both read the address from these, so they
+	// cannot disagree about it.
+	config.BindFlags(cmd.Flags())
 	// Bare version output, not cobra's "form-handler version X" sentence: it is
 	// documented as the way to ask a running container which release its digest
 	// is, so something may well be reading it.
@@ -129,10 +133,10 @@ func newRootCommand(version string, stdout io.Writer) *cobra.Command {
 
 // probe asks the running process whether it is serving. Talks to itself over
 // the loopback rather than the configured ADDR, which may be a wildcard bind.
-func probe() error {
-	addr := os.Getenv("ADDR")
-	if addr == "" {
-		addr = config.DefaultAddr
+func probe(flags *pflag.FlagSet) error {
+	addr, err := config.ListenAddr(flags)
+	if err != nil {
+		return fmt.Errorf("config: %w", err)
 	}
 	_, port, err := net.SplitHostPort(addr)
 	if err != nil {
@@ -142,7 +146,7 @@ func probe() error {
 	client := &http.Client{Timeout: 3 * time.Second}
 	// The host is fixed to loopback and only the port is interpolated, from
 	// this service's own ADDR rather than from anything a request carries.
-	res, err := client.Get("http://127.0.0.1:" + port + "/healthz") //nolint:gosec // G704: loopback only, port from own config
+	res, err := client.Get("http://127.0.0.1:" + port + "/healthz")
 	if err != nil {
 		return fmt.Errorf("healthcheck: %w", err)
 	}
@@ -155,11 +159,11 @@ func probe() error {
 	return nil
 }
 
-func run(version string, stdout io.Writer) error {
+func run(version string, stdout io.Writer, flags *pflag.FlagSet) error {
 	// Configuration is read before the logger exists, because the logger's own
 	// level comes out of it. A failure here is reported by Run() rather than
 	// logged, which is the one thing that cannot wait for this ordering.
-	cfg, err := config.Load()
+	cfg, err := config.LoadFlags(flags)
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
 	}

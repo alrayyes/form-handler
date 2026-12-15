@@ -90,6 +90,13 @@ ALLOWED_ORIGINS=https://www.example.com \
 | `ADDR`                | `:8080`          | Listen address.                                                                    |
 | `LOG_LEVEL`           | `info`           | `debug`, `info`, `warn` or `error`. Health checks are logged at `debug`.           |
 
+`ADDR`, `LOG_LEVEL`, `TRUSTED_PROXIES` and `FORMS_FILE` also take a flag, named
+the same in lower case with hyphens: `--addr`, `--log-level`,
+`--trusted-proxies` and `--forms-file`. A flag that is passed beats the
+environment, and the environment beats the default. `--healthcheck` reads the
+address the same way, so `form-handler --addr :9000 --healthcheck` probes the
+port the server was given.
+
 That form is called `default`, which is what makes both `/contact` and
 `/contact/default` reach it.
 
