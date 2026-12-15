@@ -28,21 +28,13 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - name: Fetch the update's metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
       # RELEASE_TOKEN, not GITHUB_TOKEN: a GITHUB_TOKEN merge starts no
       # workflows, so release.yml would never run for the merged bump.
       - name: Enable auto-merge
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
         run: |
-          echo "Update type: $UPDATE_TYPE"
           # Squash, so a bump that took three pushes to go green still lands as
           # one commit whose message commitlint has already approved.
           gh pr merge --auto --squash "$PR_URL"
