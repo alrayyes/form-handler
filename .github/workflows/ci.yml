@@ -247,6 +247,8 @@ jobs:
         run: bun run lint:md
       - name: Check that leftover Vale styles stay ignored
         run: ./scripts/test-ignored-styles.sh
+      - name: Test the release-type check
+        run: .ci/test-check-release-type
 
   # Biome takes every file type it supports, which in a Go repository is the
   # JSON: the tooling manifests, the linter configs, and what release-please
@@ -310,6 +312,19 @@ jobs:
             --from "${{ github.event.pull_request.base.sha }}" \
             --to "${{ github.event.pull_request.head.sha }}" \
             --verbose
+      # feat:, fix: and perf: are what cut a release, so each must touch logic
+      # code. release-please reads no paths. Merge commits are skipped.
+      - name: Check release types
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            # shellcheck disable=SC2046
+            git log -1 --format=%s "$sha" |
+              .ci/check-release-type $(git diff-tree --no-commit-id --name-only -r "$sha") ||
+              { echo "commit $sha"; exit 1; }
+          done
 
   # Proves the image still builds before anyone merges, without publishing
   # anything. The release workflow builds it the same way and does push.

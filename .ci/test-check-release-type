@@ -1,0 +1,79 @@
+#!/usr/bin/env sh
+set -eu
+
+# Cases for .ci/check-release-type: whether a commit type is allowed to touch
+# a given list of paths. Run it directly, no framework.
+
+here=$(cd "$(dirname "$0")" && pwd)
+fail=0
+
+# check <name> <pass|fail> <subject> <paths...>
+check() {
+	name=$1
+	expected=$2
+	subject=$3
+	shift 3
+	if printf '%s\n' "$subject" | "$here/check-release-type" "$@" >/dev/null 2>&1; then
+		got=pass
+	else
+		got=fail
+	fi
+	if [ "$got" = "$expected" ]; then
+		echo "ok   $name"
+	else
+		echo "FAIL $name: expected $expected, got $got"
+		fail=1
+	fi
+}
+
+check "fix on a doc" fail "fix: typo" README.md
+check "feat on CI config" fail "feat: add job" .github/workflows/ci.yml
+check "perf on a test file" fail "perf: faster" internal/cli/root_test.go
+check "fix on testdata" fail "fix: fixture" internal/config/testdata/forms.yaml
+check "breaking feat on docs" fail "feat!: rewrite" docs/guide.md
+check "scoped fix on lefthook" fail "fix(hooks): order" lefthook.yml
+check "fix on source" pass "fix: nil check" internal/cli/root.go
+check "feat on main" pass "feat(cli): flag" cmd/form-handler/main.go
+check "fix on go.mod" pass "fix(deps): bump cobra" go.mod go.sum
+check "fix on api spec only" fail "fix: description" api/openapi.yaml
+check "fix on goreleaser config" pass "fix: archive name" .goreleaser.yml
+check "fix on the ko config" pass "fix: base image" .ko.yaml
+check "one logic path among docs" pass "feat: flag" README.md internal/cli/root.go
+check "docs on a doc" pass "docs: typo" README.md
+check "ci on workflow" pass "ci: cache" .github/workflows/ci.yml
+check "chore on source" pass "chore: tidy" internal/cli/root.go
+check "test on a test file" pass "test: cover" internal/cli/root_test.go
+check "merge commit" pass "Merge pull request 'x' (#1) from y into main" README.md
+check "no paths" pass "fix: empty"
+
+# The commit-msg wrapper, in a throwaway repo. A hook's GIT_* would aim these
+# at the real one.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+git init -q
+git config user.email test@example.com
+git config user.name test
+mkdir internal
+echo a >internal/a.go
+git add . && git commit -qm "fix: nil check"
+echo b >README.md
+git add .
+
+# staged <name> <pass|fail> <subject>
+staged() {
+	echo "$3" >msg
+	if "$here/check-release-type-staged" msg >/dev/null 2>&1; then got=pass; else got=fail; fi
+	if [ "$got" = "$2" ]; then
+		echo "ok   $1"
+	else
+		echo "FAIL $1: expected $2, got $got"
+		fail=1
+	fi
+}
+
+staged "amend adding a doc to a fix" pass "fix: nil check"
+staged "new fix with only a doc" fail "fix: something else"
+
+exit $fail

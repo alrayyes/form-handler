@@ -70,6 +70,11 @@ commit-msg:
     - name: commitlint
       run: bunx commitlint --edit {1}
 
+    # feat:, fix: and perf: cut a release, so each has to touch logic code. CI
+    # runs the same script over every commit and over the pull request title.
+    - name: release-type
+      run: .ci/check-release-type-staged {1}
+
 # pre-push never writes. A hook rewriting files under a push leaves the pushed
 # commit and the working tree disagreeing about what was reviewed.
 #
@@ -84,6 +89,8 @@ pre-push:
       run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
     - name: hook-tool-test
       run: ./scripts/test-hook-tool.sh
+    - name: release-type-test
+      run: .ci/test-check-release-type && shellcheck .ci/check-release-type .ci/check-release-type-staged .ci/test-check-release-type
 
     # The whole history rather than the unpushed range: it takes well under a
     # second at this size, and CI does the same (rules/secrets.md).

@@ -16,6 +16,7 @@ on:
     types: [opened, reopened, edited, synchronize]
 
 permissions:
+  contents: read
   pull-requests: read
 
 concurrency:
@@ -51,3 +52,19 @@ jobs:
             ci
             chore
             revert
+
+      # A squash merge lands the title, not the commits, so check it against
+      # everything the pull request changes. This checkout is the base branch:
+      # never check out the head under pull_request_target.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the title's release type
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          paths=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          # shellcheck disable=SC2086
+          printf '%s\n' "$PR_TITLE" | .ci/check-release-type $paths
