@@ -76,19 +76,20 @@ ALLOWED_ORIGINS=https://www.example.com \
   go run ./cmd/form-handler
 ```
 
-| Variable              | Default          | What it does                                                                       |
-| --------------------- | ---------------- | ---------------------------------------------------------------------------------- |
-| `MAIL_FROM`           | _required_       | Envelope and header sender. Must be an address the mail server will accept.        |
-| `MAIL_TO`             | _required_       | Where submissions land.                                                            |
-| `ALLOWED_ORIGINS`     | _required_       | Comma-separated. A request from anywhere else is refused.                          |
-| `SMTP_ADDR`           | `localhost:1025` | `host:port` of the mail server.                                                    |
-| `SMTP_USERNAME`       | empty            | Omit for a local bridge that does not authenticate.                                |
-| `SMTP_PASSWORD`       | empty            | Required if `SMTP_USERNAME` is set.                                                |
-| `RATE_LIMIT_PER_HOUR` | `5`              | Submissions per client address. `0` disables it.                                   |
-| `FORMS_FILE`          | unset            | Path to a forms file. Setting it replaces the four variables above — see below.    |
-| `TRUSTED_PROXIES`     | unset            | Comma-separated IPs or CIDRs of proxies in front. Unset ignores `X-Forwarded-For`. |
-| `ADDR`                | `:8080`          | Listen address.                                                                    |
-| `LOG_LEVEL`           | `info`           | `debug`, `info`, `warn` or `error`. Health checks are logged at `debug`.           |
+| Variable              | Default          | What it does                                                                             |
+| --------------------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| `MAIL_FROM`           | _required_       | Envelope and header sender. Must be an address the mail server will accept.              |
+| `MAIL_TO`             | _required_       | Where submissions land.                                                                  |
+| `ALLOWED_ORIGINS`     | _required_       | Comma-separated. A request from anywhere else is refused.                                |
+| `SMTP_ADDR`           | `localhost:1025` | `host:port` of the mail server.                                                          |
+| `SMTP_USERNAME`       | empty            | Omit for a local bridge that does not authenticate.                                      |
+| `SMTP_PASSWORD`       | empty            | Required if `SMTP_USERNAME` is set.                                                      |
+| `RATE_LIMIT_PER_HOUR` | `5`              | Submissions per client address. `0` disables it.                                         |
+| `FORMS_FILE`          | unset            | Path to a forms file. Setting it replaces the four variables above — see below.          |
+| `TRUSTED_PROXIES`     | unset            | Comma-separated IPs or CIDRs of proxies in front. Unset ignores `X-Forwarded-For`.       |
+| `ADDR`                | `:8080`          | Listen address.                                                                          |
+| `LOG_LEVEL`           | `info`           | `debug`, `info`, `warn` or `error`. Health checks are logged at `debug`.                 |
+| `DRAIN_DELAY`         | `5s`             | How long to keep serving after `SIGTERM` while `/readyz` says `503`. `0s` stops at once. |
 
 `ADDR`, `LOG_LEVEL`, `TRUSTED_PROXIES` and `FORMS_FILE` also take a flag, named
 the same in lower case with hyphens: `--addr`, `--log-level`,
@@ -296,8 +297,9 @@ restart a process that is answering perfectly well.
 when every form's mail server (or Mailgun) answers, and `503` with
 `{"status":"unavailable"}` when one doesn't, within two seconds. It sends no
 mail, and it reuses its answer for five seconds, so polling it is cheap. When
-the process gets `SIGTERM` it answers `503` too, while it keeps serving, so a
-load balancer stops sending requests before the listener closes. Use
+the process gets `SIGTERM` it answers `503` too, for `DRAIN_DELAY` (five
+seconds unless you set it), while it keeps serving, so a load balancer stops
+sending requests before the listener closes. Use
 `/healthz` to decide whether to restart and `/readyz` to decide whether to
 send traffic.
 

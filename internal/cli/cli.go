@@ -170,14 +170,14 @@ func run(version string, stdout io.Writer, flags *pflag.FlagSet) error {
 
 	log := slog.New(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
-	handler, err := server.New(cfg, log)
+	svc, err := server.Build(cfg, log)
 	if err != nil {
 		return fmt.Errorf("server: %w", err)
 	}
 
 	srv := &http.Server{
 		Addr:    cfg.Addr,
-		Handler: handler,
+		Handler: svc.Handler(),
 		// A public endpoint with no read timeout is a slow-loris waiting to
 		// happen: a handful of sockets dribbling headers holds the server open.
 		ReadHeaderTimeout: 5 * time.Second,
@@ -207,13 +207,12 @@ func run(version string, stdout io.Writer, flags *pflag.FlagSet) error {
 		return err
 	case <-ctx.Done():
 		log.Info("shutting down")
-		// Long enough to finish a message already being delivered, short enough
-		// that a deploy is not held up by one.
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-
-		if err := srv.Shutdown(shutdownCtx); err != nil {
-			return fmt.Errorf("shutdown: %w", err)
+		// The drain comes first: /readyz says 503 for DrainDelay while the
+		// listener stays open. The grace after it is long enough to finish a
+		// message already being delivered, short enough that a deploy is not
+		// held up by one.
+		if err := svc.Stop(srv, cfg.DrainDelay, 15*time.Second); err != nil {
+			return fmt.Errorf("stop: %w", err)
 		}
 
 		return nil

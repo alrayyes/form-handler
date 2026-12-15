@@ -182,3 +182,61 @@ func TestReadyzIsQuietInTheAccessLog(t *testing.T) {
 
 	assert.Empty(t, entries(), "an orchestrator polls this every few seconds")
 }
+
+// The point of the delay: for that long the process still answers, and /readyz
+// already says 503, so whatever routes traffic has time to stop.
+func TestStopKeepsServingWhileReadyzSaysNo(t *testing.T) {
+	t.Parallel()
+
+	addr, _ := smtpGreeter(t)
+	svc := serviceOn(t, addr)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := &http.Server{Handler: svc.Handler(), ReadHeaderTimeout: time.Second}
+	go func() { _ = srv.Serve(ln) }()
+
+	base := "http://" + ln.Addr().String()
+	status := func(path string) int {
+		res, err := http.Get(base + path) //nolint:noctx // a loopback call in a test
+		require.NoError(t, err)
+		defer func() { _ = res.Body.Close() }()
+
+		return res.StatusCode
+	}
+	require.Equal(t, http.StatusOK, status("/readyz"))
+
+	stopped := make(chan error, 1)
+	go func() { stopped <- svc.Stop(srv, 400*time.Millisecond, time.Second) }()
+
+	require.Eventually(t, func() bool { return status("/readyz") == http.StatusServiceUnavailable },
+		300*time.Millisecond, 10*time.Millisecond, "readiness never turned")
+	assert.Equal(t, http.StatusOK, status("/healthz"), "the listener closed during the drain")
+
+	select {
+	case err := <-stopped:
+		require.NoError(t, err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("Stop never returned")
+	}
+
+	_, err = http.Get(base + "/healthz") //nolint:noctx,bodyclose // expected to fail
+	assert.Error(t, err, "the listener is still open after Stop")
+}
+
+func TestStopWithNoDelayClosesAtOnce(t *testing.T) {
+	t.Parallel()
+
+	addr, _ := smtpGreeter(t)
+	svc := serviceOn(t, addr)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := &http.Server{Handler: svc.Handler(), ReadHeaderTimeout: time.Second}
+	go func() { _ = srv.Serve(ln) }()
+
+	start := time.Now()
+
+	require.NoError(t, svc.Stop(srv, 0, time.Second))
+	assert.Less(t, time.Since(start), 500*time.Millisecond)
+}

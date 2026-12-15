@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -43,6 +44,24 @@ func (s *Service) Handler() http.Handler { return s.handler }
 // served, because the point is to let a load balancer notice and stop sending
 // traffic before the listener closes.
 func (s *Service) Drain() { s.ready.draining.Store(true) }
+
+// Stop drains, waits delay with the listener still open, then shuts srv down,
+// giving requests in flight up to grace to finish. The wait is what lets a
+// load balancer that polls /readyz notice before connections start being
+// refused.
+func (s *Service) Stop(srv *http.Server, delay, grace time.Duration) error {
+	s.Drain()
+	time.Sleep(delay)
+
+	ctx, cancel := context.WithTimeout(context.Background(), grace)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+
+	return nil
+}
 
 type readiness struct {
 	checkers []checker
