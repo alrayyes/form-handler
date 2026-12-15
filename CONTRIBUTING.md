@@ -305,26 +305,19 @@ That happens in one workflow rather than two, because a tag pushed with
 recursive runs. So the build is a second job in the same run, gated on
 release-please saying it created a release.
 
-**Merge with an empty commit body, or every entry lands twice.**
+**Merge with a squash.** The pull request title is the commit release-please
+reads, so it has to be a Conventional Commit, and the `pr-title` check enforces
+that.
 
 ```sh
-gh pr merge <n> --merge --body ""
+gh pr merge <n> --squash --delete-branch
 ```
 
-GitHub puts the pull request title into the body of a merge commit, and this
-repository's titles are Conventional Commits. release-please then reads the
-merge commit and the branch commit as two separate changes and writes both, so
-the changelog and the release notes carry each line twice.
-
-The repository setting cannot fix it. GitHub allows only three title-and-body
-combinations, and all three put the pull request title somewhere in the merge
-commit, so `MERGE_MESSAGE` with a blank body is not offered. Merging from the
-web interface means clearing the body by hand before confirming the merge.
-Merging with `--body ""` is the reliable way.
-
-Squash merging would also solve it, and is what release-please expects. It is
-not what this repository does: a pull request here holds several commits that
-each build and pass on their own, and squashing throws that away.
+A merge commit would put the title into the commit body, and release-please
+would then count that merge commit and the branch commits as separate changes,
+writing every line of the changelog twice. A squash lands one commit, so one
+entry. The commits inside a pull request still matter for review, since each
+builds and passes on its own, but they do not reach `master`.
 
 The current version lives in `.release-please-manifest.json`. That is the file
 to correct by hand if a release goes wrong, not the tag. To release a version
