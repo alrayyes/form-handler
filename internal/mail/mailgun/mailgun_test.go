@@ -307,3 +307,35 @@ func mustSender(t *testing.T, baseURL string) *mailgun.Sender {
 
 	return s
 }
+
+// Readiness has to learn about a revoked key before the first visitor does, so
+// Check reads the sending domain with the same credentials Send uses.
+func TestCheckSucceedsWhenMailgunKnowsTheDomain(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodGet, r.Method, "a check must not send anything")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"domain":{"name":"mg.example.com"},"receiving_dns_records":[],"sending_dns_records":[]}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	require.NoError(t, mustSender(t, srv.URL).Check(context.Background()))
+}
+
+func TestCheckReportsARefusedKeyAsADeliveryError(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(refused))
+	}))
+	t.Cleanup(srv.Close)
+
+	err := mustSender(t, srv.URL).Check(context.Background())
+
+	var de *contact.DeliveryError
+	require.ErrorAs(t, err, &de)
+	assert.Equal(t, "check", de.Op)
+}

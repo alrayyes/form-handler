@@ -27,6 +27,7 @@ import (
 const (
 	DefaultRateLimitPerHour = 5
 	DefaultAddr             = ":8080"
+	DefaultDrainDelay       = 5 * time.Second
 	DefaultSMTPAddr         = "localhost:1025"
 	DefaultSMTPTimeout      = 10 * time.Second
 	// DefaultFormID is the form that /contact resolves to, and the id the
@@ -45,7 +46,11 @@ type Config struct {
 	// header is then ignored — see internal/clientip for why that is the safe
 	// default rather than a limitation.
 	TrustedProxies []string
-	Forms          []Form
+	// DrainDelay is how long the service keeps serving after SIGTERM with
+	// /readyz answering 503, so a load balancer notices before the listener
+	// closes. Zero closes at once.
+	DrainDelay time.Duration
+	Forms      []Form
 }
 
 // SMTP is how one form's mail leaves. Per form rather than shared, because a
@@ -118,6 +123,7 @@ type settings struct {
 	LogLevel         string `mapstructure:"log_level"`
 	TrustedProxies   string `mapstructure:"trusted_proxies"`
 	FormsFile        string `mapstructure:"forms_file"`
+	DrainDelay       string `mapstructure:"drain_delay"`
 	MailFrom         string `mapstructure:"mail_from"`
 	MailTo           string `mapstructure:"mail_to"`
 	AllowedOrigins   string `mapstructure:"allowed_origins"`
@@ -146,7 +152,7 @@ func read(fs *pflag.FlagSet) (settings, error) {
 	// Unmarshal only sees keys the library knows about, and an environment
 	// variable nobody named is not one of them.
 	for _, key := range []string{
-		"addr", "log_level", "trusted_proxies", "forms_file",
+		"addr", "log_level", "trusted_proxies", "forms_file", "drain_delay",
 		"mail_from", "mail_to", "allowed_origins", "rate_limit_per_hour",
 		"smtp_addr", "smtp_username", "smtp_password",
 	} {
@@ -155,6 +161,7 @@ func read(fs *pflag.FlagSet) (settings, error) {
 		}
 	}
 	v.SetDefault("smtp_addr", DefaultSMTPAddr)
+	v.SetDefault("drain_delay", DefaultDrainDelay.String())
 
 	var s settings
 	if err := v.Unmarshal(&s); err != nil {
@@ -192,7 +199,12 @@ func LoadFlags(fs *pflag.FlagSet) (Config, error) {
 		return Config{}, err
 	}
 
-	cfg := Config{Addr: s.Addr, LogLevel: level, TrustedProxies: splitList(s.TrustedProxies)}
+	drain, err := time.ParseDuration(strings.TrimSpace(s.DrainDelay))
+	if err != nil || drain < 0 {
+		return Config{}, fmt.Errorf("%w: %q", ErrDrainDelayInvalid, s.DrainDelay)
+	}
+
+	cfg := Config{Addr: s.Addr, LogLevel: level, TrustedProxies: splitList(s.TrustedProxies), DrainDelay: drain}
 
 	if s.FormsFile != "" {
 		forms, err := LoadForms(s.FormsFile)

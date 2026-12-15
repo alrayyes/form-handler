@@ -263,6 +263,38 @@ paths:
               example:
                 status: ok
 
+  /readyz:
+    get:
+      operationId: ready
+      summary: Readiness
+      description: |
+        Whether this instance should be sent traffic. It checks that the mail
+        server (or Mailgun) answers, and the answer is reused for a few
+        seconds, so polling it is cheap. After the process gets SIGTERM it
+        answers 503 while it keeps serving, so a load balancer can stop
+        sending requests before the listener closes.
+
+        Unlike `/healthz`, a mail outage fails this one. Point an orchestrator's
+        restart decision at `/healthz` and its routing decision here.
+      tags: [health]
+      responses:
+        "200":
+          description: The mail dependency answers and the service is not draining.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ready"
+              example:
+                status: ready
+        "503":
+          description: The mail dependency is down or slow, or the service is shutting down.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ready"
+              example:
+                status: unavailable
+
 components:
   parameters:
     form:
@@ -361,6 +393,14 @@ components:
           type: string
           const: ok
           description: Always `ok`.
+
+    Ready:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ready, unavailable]
 
     Error:
       type: object

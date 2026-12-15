@@ -508,3 +508,50 @@ func validForm() config.Form {
 		SMTP:             &config.SMTP{Addr: "localhost:1025", Timeout: time.Second},
 	}
 }
+
+// How long the service keeps serving after SIGTERM while /readyz says 503.
+// Not parallel, for the same reason as the tests above: t.Setenv.
+func TestDrainDelayDefaultsToFiveSecondsAndTakesADuration(t *testing.T) {
+	envForm(t)
+
+	t.Run("five seconds when unset", func(t *testing.T) {
+		cfg, err := config.LoadFlags(flagged(t))
+
+		require.NoError(t, err)
+		assert.Equal(t, 5*time.Second, cfg.DrainDelay)
+	})
+
+	t.Run("a duration from the environment", func(t *testing.T) {
+		t.Setenv("DRAIN_DELAY", "12s")
+
+		cfg, err := config.LoadFlags(flagged(t))
+
+		require.NoError(t, err)
+		assert.Equal(t, 12*time.Second, cfg.DrainDelay)
+	})
+
+	t.Run("zero turns the wait off", func(t *testing.T) {
+		t.Setenv("DRAIN_DELAY", "0s")
+
+		cfg, err := config.LoadFlags(flagged(t))
+
+		require.NoError(t, err)
+		assert.Zero(t, cfg.DrainDelay)
+	})
+
+	t.Run("something that is not a duration is refused by name", func(t *testing.T) {
+		t.Setenv("DRAIN_DELAY", "soon")
+
+		_, err := config.LoadFlags(flagged(t))
+
+		require.ErrorIs(t, err, config.ErrDrainDelayInvalid)
+	})
+
+	t.Run("a negative one is refused too", func(t *testing.T) {
+		t.Setenv("DRAIN_DELAY", "-1s")
+
+		_, err := config.LoadFlags(flagged(t))
+
+		require.ErrorIs(t, err, config.ErrDrainDelayInvalid)
+	})
+}
