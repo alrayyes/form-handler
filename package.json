@@ -22,7 +22,7 @@
     "@biomejs/biome": "2.6.10",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@redocly/cli": "2.90.0",
+    "@redocly/cli": "2.91.0",
     "lefthook": "2.3.2",
     "markdownlint-cli2": "0.24.2",
     "sort-package-json": "4.1.0"
