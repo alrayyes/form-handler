@@ -28,8 +28,9 @@ integration and container tests skip linting locally and fail in CI.
 
 Non-Go tooling (commitlint, Biome, markdownlint, Redocly, lefthook) is pinned
 in `package.json`. Run `bun install` once; it installs the git hooks too.
-`bun run lint:md`, `lint:json`, `lint:api`, `lint:prose` and `lint:mechanics`
-are the commands the hooks and CI run. There is no JavaScript here.
+`bun run lint:md`, `lint:json`, `lint:api`, `lint:api-security`, `lint:prose`
+and `lint:mechanics` are the commands the hooks and CI run. There is no
+JavaScript here.
 
 ## Test layers
 
