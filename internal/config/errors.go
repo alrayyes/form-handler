@@ -15,6 +15,7 @@ var (
 	ErrOriginsRequiredWhenNoFormsFile = errors.New("ALLOWED_ORIGINS is required when FORMS_FILE is not set")
 	ErrRateLimitNotANumber            = errors.New("RATE_LIMIT_PER_HOUR must be a number")
 	ErrNoFormsConfigured              = errors.New("at least one form must be configured")
+	ErrAddrInvalid                    = errors.New("ADDR must be host:port")
 	ErrLogLevelInvalid                = errors.New("LOG_LEVEL is not debug, info, warn or error")
 
 	ErrOriginNotAURL   = errors.New("not a URL")

@@ -148,3 +148,29 @@ func portOf(t *testing.T, rawURL string) string {
 
 	return port
 }
+
+// Not parallel: t.Setenv panics if the test (or an ancestor) has called
+// t.Parallel.
+func TestHealthcheckReadsTheSameAddrAsTheServer(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	t.Run("from the --addr flag", func(t *testing.T) {
+		t.Setenv("ADDR", unreachableAddr(t))
+
+		code, _, stderr := run(t, "--healthcheck", "--addr", ":"+portOf(t, srv.URL))
+
+		assert.Zero(t, code, "the flag should beat the environment: %s", stderr)
+	})
+
+	t.Run("from an invalid ADDR, which is an error not a default", func(t *testing.T) {
+		t.Setenv("ADDR", "nonsense")
+
+		code, _, stderr := run(t, "--healthcheck")
+
+		require.Equal(t, 1, code)
+		assert.Contains(t, stderr, "ADDR")
+	})
+}

@@ -3,12 +3,15 @@
 package config_test
 
 import (
+	"log/slog"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alrayyes/form-handler/internal/config"
 	"github.com/alrayyes/form-handler/internal/contact"
+	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -385,4 +388,103 @@ func writeTemp(t *testing.T, contents string) string {
 	require.NoError(t, os.WriteFile(path, []byte(contents), 0o600))
 
 	return path
+}
+
+// flagged builds the flag set the command defines, parsed from args, so a test
+// can hand Load what the command line would.
+func flagged(t *testing.T, args ...string) *pflag.FlagSet {
+	t.Helper()
+	fs := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	config.BindFlags(fs)
+	require.NoError(t, fs.Parse(args))
+
+	return fs
+}
+
+func envForm(t *testing.T) {
+	t.Helper()
+	t.Setenv("MAIL_FROM", "site@example.com")
+	t.Setenv("MAIL_TO", "info@example.com")
+	t.Setenv("ALLOWED_ORIGINS", "https://www.example.com")
+}
+
+// Not parallel: t.Setenv panics if the test (or an ancestor) has called
+// t.Parallel.
+func TestAFlagBeatsTheEnvironmentWhichBeatsTheDefault(t *testing.T) {
+	envForm(t)
+
+	t.Run("the default applies when nothing is set", func(t *testing.T) {
+		cfg, err := config.LoadFlags(flagged(t))
+
+		require.NoError(t, err)
+		assert.Equal(t, config.DefaultAddr, cfg.Addr)
+	})
+
+	t.Run("the environment beats the default", func(t *testing.T) {
+		t.Setenv("ADDR", ":9001")
+
+		cfg, err := config.LoadFlags(flagged(t))
+
+		require.NoError(t, err)
+		assert.Equal(t, ":9001", cfg.Addr)
+	})
+
+	t.Run("a flag beats the environment", func(t *testing.T) {
+		t.Setenv("ADDR", ":9001")
+
+		cfg, err := config.LoadFlags(flagged(t, "--addr", ":9002"))
+
+		require.NoError(t, err)
+		assert.Equal(t, ":9002", cfg.Addr)
+	})
+
+	t.Run("the log level takes a flag too", func(t *testing.T) {
+		cfg, err := config.LoadFlags(flagged(t, "--log-level", "debug"))
+
+		require.NoError(t, err)
+		assert.Equal(t, slog.LevelDebug, cfg.LogLevel)
+	})
+
+	t.Run("a forms file can be named by flag", func(t *testing.T) {
+		cfg, err := config.LoadFlags(flagged(t, "--forms-file", writeTemp(t, twoForms)))
+
+		require.NoError(t, err)
+		assert.Len(t, cfg.Forms, 2)
+	})
+}
+
+func TestValidateRejectsAListenAddressThatIsNotHostPort(t *testing.T) {
+	t.Parallel()
+
+	err := config.Config{Addr: "8080", Forms: []config.Form{validForm()}}.Validate()
+
+	require.ErrorIs(t, err, config.ErrAddrInvalid)
+}
+
+func TestValidateRejectsAConfigWithNoForms(t *testing.T) {
+	t.Parallel()
+
+	err := config.Config{Addr: config.DefaultAddr}.Validate()
+
+	require.ErrorIs(t, err, config.ErrNoFormsConfigured)
+}
+
+func TestValidateAcceptsAWellFormedConfig(t *testing.T) {
+	t.Parallel()
+
+	err := config.Config{Addr: config.DefaultAddr, Forms: []config.Form{validForm()}}.Validate()
+
+	require.NoError(t, err)
+}
+
+func validForm() config.Form {
+	return config.Form{
+		ID:               "default",
+		Origins:          []string{"https://www.example.com"},
+		From:             "site@example.com",
+		To:               "info@example.com",
+		Subject:          "s",
+		RateLimitPerHour: 5,
+		SMTP:             &config.SMTP{Addr: "localhost:1025", Timeout: time.Second},
+	}
 }
