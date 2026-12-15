@@ -26,6 +26,10 @@ on:
 permissions:
   contents: read
 
+# No job here should fire the repo hooks.
+env:
+  LEFTHOOK: "0"
+
 # Never two releases at once, and never cancel one halfway: a killed run can
 # leave a tag pushed and nothing published against it.
 concurrency:
