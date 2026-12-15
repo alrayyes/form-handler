@@ -34,6 +34,9 @@ updates:
       go-dependencies:
         patterns: ["*"]
         update-types: [minor, patch]
+      go-dependencies-major:
+        patterns: ["*"]
+        update-types: [major]
 
   - package-ecosystem: github-actions
     directory: /
@@ -49,6 +52,9 @@ updates:
       actions:
         patterns: ["*"]
         update-types: [minor, patch]
+      actions-major:
+        patterns: ["*"]
+        update-types: [major]
 
   # Nothing here is JavaScript. package.json exists so commitlint can resolve
   # the shared config it extends, which bunx alone cannot do.
@@ -66,6 +72,9 @@ updates:
       tooling:
         patterns: ["*"]
         update-types: [minor, patch]
+      tooling-major:
+        patterns: ["*"]
+        update-types: [major]
 
   # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
   # changes the pipeline, not what ships.
