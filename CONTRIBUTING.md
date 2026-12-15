@@ -252,9 +252,9 @@ stage: `gofmt` over the Go at commit, `golangci-lint` over the Go at push
 have made it any faster — the cost is the same whether it is paid once a
 push or on every commit), Biome over the Markdown and the YAML and then
 markdownlint over the Markdown, Biome over the JSON, `redocly lint` and
-Spectral over
-the API description (at push only: it reads the whole `apis` list, so at
-commit it would judge files the commit doesn't contain), `go test` with the
+Spectral over the API description (at push only: they read the whole `apis`
+list, so at commit they would judge files the commit doesn't contain), `go test`
+with the
 race detector, the integration test against a real Mailpit, a CodeQL pass, a
 `ko build` to prove the image still assembles, and the container test running
 that image for real.

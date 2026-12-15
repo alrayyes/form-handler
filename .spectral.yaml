@@ -25,6 +25,7 @@ rules:
   # maxLength the handler doesn't enforce would put a false claim in the spec.
   owasp:api4:2023-string-limit: off
 
-  # The 405 is a refusal and isn't a CORS response: the handler only sets
-  # Access-Control-Allow-Origin for an allowed origin.
+  # Access-Control-Allow-Origin is only sent when the request's Origin is on the
+  # form's allowed list, so the spec can't promise it on every response. The
+  # 403 for a refused origin has none by design.
   owasp:api8:2023-define-cors-origin: off
