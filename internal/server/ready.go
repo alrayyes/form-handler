@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package server
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	// probeTimeout is how long /readyz waits on the mail servers. It sits well
+	// under the ten seconds a compose healthcheck allows by default, so the
+	// orchestrator gets an answer instead of timing out on us.
+	probeTimeout = 2 * time.Second
+
+	// probeTTL is how long one answer is reused. An orchestrator polling every
+	// few seconds, plus anybody curling it, would otherwise open a mail
+	// connection per request.
+	probeTTL = 5 * time.Second
+)
+
+// checker is what readiness asks of a mail adapter. It is optional: an adapter
+// without it is assumed to be fine, which keeps a new provider from having to
+// implement it before it can ship.
+type checker interface {
+	Check(ctx context.Context) error
+}
+
+// Service is the built handler plus the one thing a caller may do to it while
+// it runs.
+type Service struct {
+	handler http.Handler
+	ready   *readiness
+}
+
+// Handler serves every route.
+func (s *Service) Handler() http.Handler { return s.handler }
+
+// Drain makes /readyz answer 503 from now on. Everything else keeps being
+// served, because the point is to let a load balancer notice and stop sending
+// traffic before the listener closes.
+func (s *Service) Drain() { s.ready.draining.Store(true) }
+
+type readiness struct {
+	checkers []checker
+	draining atomic.Bool
+
+	mu      sync.Mutex
+	checked time.Time
+	err     error
+}
+
+func (r *readiness) serve(w http.ResponseWriter, req *http.Request) {
+	if r.draining.Load() || r.probe(req.Context()) != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
+}
+
+// probe checks every mail dependency, or returns the answer from the last few
+// seconds. The lock is held across the check on purpose: concurrent requests
+// then wait for one probe rather than each starting their own.
+func (r *readiness) probe(ctx context.Context) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if !r.checked.IsZero() && time.Since(r.checked) < probeTTL {
+		return r.err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+
+	errs := make(chan error, len(r.checkers))
+	for _, c := range r.checkers {
+		go func() { errs <- c.Check(ctx) }()
+	}
+
+	r.err = nil
+	for range r.checkers {
+		if err := <-errs; err != nil && r.err == nil {
+			r.err = err
+		}
+	}
+	r.checked = time.Now()
+
+	return r.err
+}

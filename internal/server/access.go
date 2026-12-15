@@ -80,7 +80,7 @@ func logRequests(next http.Handler, log *slog.Logger) http.Handler {
 func levelFor(r *http.Request, status int) slog.Level {
 	// An orchestrator probes this every few seconds. At info it would be the
 	// only thing anybody ever saw.
-	if r.URL.Path == healthPath {
+	if r.URL.Path == healthPath || r.URL.Path == readyPath {
 		return slog.LevelDebug
 	}
 

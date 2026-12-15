@@ -159,6 +159,19 @@ func (s *Sender) Send(ctx context.Context, m contact.Message) error {
 	return nil
 }
 
+// Check reports whether Mailgun answers and accepts the key, by reading the
+// sending domain. It sends nothing.
+func (s *Sender) Check(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
+
+	if _, err := s.client.GetDomain(ctx, s.domain, nil); err != nil {
+		return contact.Undeliverable(provider, "check", err)
+	}
+
+	return nil
+}
+
 // body puts the submitter above their message. Whoever reads the inbox should
 // not have to open the headers to find out who wrote in.
 func body(m contact.Message) string {

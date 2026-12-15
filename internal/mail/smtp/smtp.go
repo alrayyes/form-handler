@@ -70,6 +70,42 @@ func (s Sender) Send(ctx context.Context, m contact.Message) error {
 	return s.deliver(client, host, m)
 }
 
+// Check reports whether the server answers: it connects, reads the greeting and
+// says goodbye. It sends nothing and logs in nowhere, so a readiness probe
+// every few seconds costs the server one empty conversation.
+func (s Sender) Check(ctx context.Context) error {
+	timeout := s.Timeout
+	if timeout == 0 {
+		timeout = 10 * time.Second
+	}
+
+	deadline := time.Now().Add(timeout)
+	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+		deadline = d
+	}
+
+	host, _, err := net.SplitHostPort(s.Addr)
+	if err != nil {
+		return contact.Undeliverable(provider, "config", fmt.Errorf("address %q: %w", s.Addr, err))
+	}
+
+	conn, err := (&net.Dialer{Deadline: deadline}).DialContext(ctx, "tcp", s.Addr)
+	if err != nil {
+		return contact.Undeliverable(provider, "dial", err)
+	}
+	defer func() { _ = conn.Close() }()
+	if err := conn.SetDeadline(deadline); err != nil {
+		return contact.Undeliverable(provider, "dial", err)
+	}
+
+	client, err := netsmtp.NewClient(conn, host)
+	if err != nil {
+		return contact.Undeliverable(provider, "handshake", err)
+	}
+
+	return contact.Undeliverable(provider, "quit", client.Quit())
+}
+
 // deliver runs the SMTP conversation once the connection and handshake are
 // up: STARTTLS where offered, auth where configured, then the message.
 func (s Sender) deliver(client *netsmtp.Client, host string, m contact.Message) error {

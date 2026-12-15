@@ -245,6 +245,24 @@ var specCases = []specCase{{
 
 		return specSend(mux, http.MethodGet, "/healthz", "", "")
 	},
+}, {
+	responseKey: responseKey{http.MethodGet, "/readyz", http.StatusOK},
+	send: func(t *testing.T) *httptest.ResponseRecorder {
+		t.Helper()
+
+		addr, _ := smtpGreeter(t)
+
+		return specSend(serviceOn(t, addr).Handler(), http.MethodGet, "/readyz", "", "")
+	},
+}, {
+	responseKey: responseKey{http.MethodGet, "/readyz", http.StatusServiceUnavailable},
+	send: func(t *testing.T) *httptest.ResponseRecorder {
+		t.Helper()
+
+		mux, _ := serve(t, slog.LevelInfo)
+
+		return specSend(mux, http.MethodGet, "/readyz", "", "")
+	},
 }}
 
 // The spec templates one path and the service also answers on /contact, so the

@@ -288,3 +288,13 @@ func TestALoneDotInTheBodyDoesNotEndTheMessage(t *testing.T) {
 
 	assert.Contains(t, delivered.Body(), "second paragraph")
 }
+
+func TestCheckReportsAnUnreachableServerAsDial(t *testing.T) {
+	t.Parallel()
+
+	err := sender("127.0.0.1:1").Check(context.Background())
+
+	var de *contact.DeliveryError
+	require.ErrorAs(t, err, &de)
+	assert.Equal(t, "dial", de.Op)
+}

@@ -35,7 +35,19 @@ var ErrNoMailProvider = errors.New("no mail provider configured")
 // could not hold two logins at once, which a provider that authenticates per
 // sending domain requires.
 func New(cfg config.Config, log *slog.Logger) (http.Handler, error) {
+	svc, err := Build(cfg, log)
+	if err != nil {
+		return nil, err
+	}
+
+	return svc.Handler(), nil
+}
+
+// Build is New for a caller that also has to tell the service it is about to
+// stop, which is what lets /readyz say so before the listener closes.
+func Build(cfg config.Config, log *slog.Logger) (*Service, error) {
 	mux := http.NewServeMux()
+	ready := &readiness{}
 
 	// One resolver for the whole service: how many proxies sit in front is a
 	// property of the deployment, not of a form.
@@ -54,6 +66,10 @@ func New(cfg config.Config, log *slog.Logger) (http.Handler, error) {
 		// allowances, so a busy careers page cannot use up what the contact
 		// form was going to give its visitors.
 		limiter := ratelimit.New(f.RateLimitPerHour, time.Hour)
+
+		if c, ok := sender.(checker); ok {
+			ready.checkers = append(ready.checkers, c)
+		}
 
 		h, err := contact.NewHandler(contact.Form{
 			ID:      f.ID,
@@ -100,14 +116,19 @@ func New(cfg config.Config, log *slog.Logger) (http.Handler, error) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
+	mux.HandleFunc(readyPath, ready.serve)
+
 	// Everything the service answers goes through here, including the paths no
 	// handler above claims.
-	return logRequests(mux, log), nil
+	return &Service{handler: logRequests(mux, log), ready: ready}, nil
 }
 
-// healthPath is named because two places care: the mux that serves it and the
-// access log that keeps it quiet.
-const healthPath = "/healthz"
+// healthPath and readyPath are named because two places care each: the mux
+// that serves them and the access log that keeps them quiet.
+const (
+	healthPath = "/healthz"
+	readyPath  = "/readyz"
+)
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
