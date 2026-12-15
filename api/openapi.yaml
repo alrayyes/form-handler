@@ -28,10 +28,12 @@ info:
 
 servers:
   - url: "{scheme}://{host}"
+    x-internal: false
     description: |
       There is no canonical host. This is a self-hosted service that runs
-      wherever you put it, usually behind a proxy that terminates TLS, so the
-      variables below are the shape of the answer rather than the answer.
+      wherever you put it (local, staging or production), usually behind a
+      proxy that terminates TLS, so the variables below are the shape of the
+      answer rather than the answer.
     variables:
       scheme:
         default: https

@@ -1,0 +1,31 @@
+# The OWASP API Security Top 10 ruleset, and nothing else. Redocly lints the
+# spec for correctness (redocly.yaml); this job answers a different question
+# for a different reader, which is why it is its own job.
+#
+# Only the ruleset's `error` findings fail the run. Its warnings are advice and
+# stay advice. Each rule turned off below is a finding that is really there and
+# can't be fixed without changing what the service does, so the reason sits next
+# to it and the rule gets revisited rather than left off for good.
+extends: ["@stoplight/spectral-owasp-ruleset"]
+
+rules:
+  # There is no authentication, by design: the Origin header checked against
+  # the form's allowed list stands in for it (see info.description). A bearer
+  # token would be useless to a contact form on a public web page.
+  owasp:api2:2023-write-restricted: off
+
+  # The service doesn't send X-RateLimit-* headers, and a 429 carries no
+  # Retry-After on purpose (the 429 response says why). Adding them is a
+  # feature, not a spec fix.
+  owasp:api4:2023-rate-limit: off
+
+  # Only the fields with a real limit declare one (name, email, message). The
+  # form id, the Origin header, the honeypot and the error text have none of
+  # their own; the whole request body is capped at 64 KiB instead. Inventing a
+  # maxLength the handler doesn't enforce would put a false claim in the spec.
+  owasp:api4:2023-string-limit: off
+
+  # Access-Control-Allow-Origin is only sent when the request's Origin is on the
+  # form's allowed list, so the spec can't promise it on every response. The
+  # 403 for a refused origin has none by design.
+  owasp:api8:2023-define-cors-origin: off
