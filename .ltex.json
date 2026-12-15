@@ -8,6 +8,7 @@
       "CodeQL",
       "Codecov",
       "Dependabot",
+      "Dockerfiles",
       "GHCR",
       "Mailgun",
       "LTeX",
