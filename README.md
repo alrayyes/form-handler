@@ -437,7 +437,8 @@ uses. This runs against the published image; with the mail server beside it,
 ```yaml
 services:
   form-handler:
-    image: ghcr.io/alrayyes/form-handler:latest # pin the digest, as below
+    # Swap the tag for a digest, as above, before you rely on it.
+    image: ghcr.io/alrayyes/form-handler:latest
     ports:
       - "8080:8080"
     environment:
@@ -460,6 +461,9 @@ services:
       timeout: 5s
       start_period: 10s
       retries: 3
+  # Stands in for your real mail server, so the example runs as it is.
+  mailpit:
+    image: axllent/mailpit:v1.21.8@sha256:81370195cd4a0eab9604d17c2617a7525b0486f9365555253b6c5376c6350f1a
 ```
 
 Raise `mem_limit` if you handle large forms. The image already runs as a
