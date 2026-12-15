@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/alrayyes/form-handler/compare/v2.2.25...v2.3.0) (2026-12-15)
+
+
+### Features
+
+* read settings from flags, env and defaults ([#271](https://github.com/alrayyes/form-handler/issues/271)) ([7d63647](https://github.com/alrayyes/form-handler/commit/7d63647674a68e5a5d15a893b6a076224c720964))
+
 ## [2.2.25](https://github.com/alrayyes/form-handler/compare/v2.2.24...v2.2.25) (2026-12-15)
 
 
