@@ -132,6 +132,8 @@ pre-push:
         - "*.go"
         - "go.mod"
         - "go.sum"
+        # The contract tests read the spec and check the handler against it.
+        - "api/*"
       run: ./scripts/go-in-docker.sh 'go test ./...'
 
     # Through golangci-lint's own pinned image (scripts/golangci-lint-in-docker.sh),
