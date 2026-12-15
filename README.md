@@ -285,7 +285,8 @@ is automated. Unknown fields are rejected outright.
 mail server being briefly unreachable is not a reason for an orchestrator to
 restart a process that is answering perfectly well.
 
-The whole contract is written down in [`api/openapi.yaml`](api/openapi.yaml):
+The whole contract is written down in [`api/openapi.yaml`](api/openapi.yaml),
+and [rendered as an API reference][api]:
 every status in that table, what the request body accepts, and the headers a
 preflight gets back. It is worth trusting because nothing about it is
 hand-maintained on the honour system. Both halves are held to the service —
@@ -434,6 +435,7 @@ Every push to `master` with a green pipeline publishes its reports:
 - [Test results][tests] (JUnit XML)
 - [Coverage][cov] (HTML)
 - [Coverage][cov-xml] (Cobertura XML, with the Go `coverage.out` beside it)
+- [API reference][api] (the OpenAPI spec, rendered with Scalar)
 
 [The index][index] lists them with the commit and date. Pull requests assemble
 the same files and publish nothing.
@@ -442,6 +444,7 @@ the same files and publish nothing.
 [cov]: https://apis.ryankes.eu/form-handler/reports/coverage/
 [cov-xml]: https://apis.ryankes.eu/form-handler/reports/coverage/coverage.xml
 [index]: https://apis.ryankes.eu/form-handler/reports/
+[api]: https://apis.ryankes.eu/form-handler/reports/docs/
 
 ## Contributing
 

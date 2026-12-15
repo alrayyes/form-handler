@@ -20,6 +20,9 @@ go tool gocover-cobertura -ignore-files 'cmd/form-handler/main\.go' \
 cp coverage.out "$out/coverage/coverage.out"
 go tool cover -html=coverage.out -o "$out/coverage/index.html"
 
+# The API reference rides along so it is published with the spec it renders.
+"$(dirname "${BASH_SOURCE[0]}")/build-docs.sh" "$out"
+
 cat >"$out/index.html" <<HTML
 <!doctype html>
 <html lang="en">
@@ -33,6 +36,7 @@ cat >"$out/index.html" <<HTML
 <h1>form-handler reports</h1>
 <p>Commit <code>${sha:0:7}</code>, ${date}.</p>
 <ul>
+<li><a href="docs/">API reference</a></li>
 <li><a href="tests/unit.xml">Unit test results (JUnit XML)</a></li>
 <li><a href="coverage/">Coverage (HTML)</a></li>
 <li><a href="coverage/coverage.xml">Coverage (Cobertura XML)</a></li>

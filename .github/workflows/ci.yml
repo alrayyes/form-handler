@@ -404,7 +404,7 @@ jobs:
           path: site/reports
       - name: Check the assembled reports
         run: |
-          for f in index.html tests/unit.xml coverage/index.html coverage/coverage.xml coverage/coverage.out; do
+          for f in index.html docs/index.html api/openapi.yaml tests/unit.xml coverage/index.html coverage/coverage.xml coverage/coverage.out; do
             test -s "site/reports/$f"
           done
           grep -q '<coverage ' site/reports/coverage/coverage.xml

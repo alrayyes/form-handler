@@ -91,6 +91,15 @@ The `redocly lint` command checks the document is valid OpenAPI, from the same
 point of the arrangement: the status table in the README quietly went years
 missing three codes, because prose has no way of noticing.
 
+The API reference page is `docs/index.html`, a static page that loads
+Scalar from a CDN at a pinned version and reads `../api/openapi.yaml`. It sets
+no proxy, so the "try it" requests go straight from the browser. CI publishes
+it with the reports, which is why `scripts/build-docs.sh` copies the page and
+the spec to the same relative paths they have in the repo. Preview it with any
+static server from the repo root, for example `python3 -m http.server`, then
+open `/docs/`. Raising the pinned version means loading the page and checking
+the browser console is clean.
+
 ## The shape of a change
 
 Write the test first, and write the outer one first.
