@@ -208,6 +208,15 @@ pre-push:
         - "redocly.yaml"
       run: bun run lint:api
 
+    # The same spec against the OWASP ruleset, in its own job for the reason
+    # it has its own CI job. Whole-spec check, so push and CI only.
+    - name: spectral
+      glob:
+        - "api/*"
+        - ".spectral.yaml"
+        - "package.json"
+      run: bun run lint:api-security
+
     # Every other linter here runs at commit, at push and in CI. Vale ran at
     # commit and then nothing until CI, because its invocation lived in the
     # workflow as a block of bash with nothing a hook could reuse. It is a

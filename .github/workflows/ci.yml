@@ -303,6 +303,23 @@ jobs:
       - name: goreleaser check
         run: ./scripts/hook-tool.sh goreleaser check
 
+  # Same spec, different question. Redocly above asks whether the document is
+  # valid and well formed; this asks the OWASP API Security Top 10 about it.
+  # They get separate jobs because a security finding and a correctness finding
+  # are answered by different people at different times, and the job name
+  # should say which one went red. Only the ruleset's errors fail it.
+  api-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: spectral lint
+        run: bun run lint:api-security
+
   # A hook is something you can skip, and the version number depends on these
   # messages being right, so the whole branch is checked here as well.
   commits:
@@ -391,6 +408,7 @@ jobs:
         json,
         api,
         goreleaser,
+        api-security,
         audit,
         image,
         container,

@@ -100,6 +100,13 @@ static server from the repo root, for example `python3 -m http.server`, then
 open `/docs/`. Raising the pinned version means loading the page and checking
 the browser console is clean.
 
+`bun run lint:api-security` runs Spectral with the OWASP API Security ruleset
+over the same file, as its own CI job so a security finding and a validity
+finding are told apart. Only the ruleset's errors fail it. A rule that is
+switched off in `.spectral.yaml` carries a comment saying why, so a finding
+that can't be fixed is a decision on the page rather than something nobody
+noticed.
+
 ## The shape of a change
 
 Write the test first, and write the outer one first.
@@ -244,7 +251,8 @@ stage: `gofmt` over the Go at commit, `golangci-lint` over the Go at push
 (it type-checks whole packages, so scoping it to staged files would not
 have made it any faster — the cost is the same whether it is paid once a
 push or on every commit), Biome over the Markdown and the YAML and then
-markdownlint over the Markdown, Biome over the JSON, `redocly lint` over
+markdownlint over the Markdown, Biome over the JSON, `redocly lint` and
+Spectral over
 the API description (at push only: it reads the whole `apis` list, so at
 commit it would judge files the commit doesn't contain), `go test` with the
 race detector, the integration test against a real Mailpit, a CodeQL pass, a
