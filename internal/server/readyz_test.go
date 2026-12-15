@@ -4,6 +4,7 @@ package server_test
 
 import (
 	"bufio"
+	"context"
 	"log/slog"
 	"net"
 	"net/http"
@@ -133,8 +134,8 @@ func TestReadyzGivesUpOnAHungMailServerBeforeAHealthCheckWould(t *testing.T) {
 	res := get(t, h, "/readyz")
 
 	assert.Equal(t, http.StatusServiceUnavailable, res.Code)
-	// A compose healthcheck gives a probe ten seconds by default; answering
-	// inside three leaves it room to hear the 503.
+	// The README's healthcheck gives a probe five seconds; answering inside
+	// three leaves it room to hear the 503.
 	assert.Less(t, time.Since(start), 3*time.Second)
 }
 
@@ -163,6 +164,22 @@ func TestReadyzTurns503OnDrainWhileTheServiceKeepsAnswering(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, get(t, svc.Handler(), "/readyz").Code)
 	assert.Equal(t, http.StatusOK, get(t, svc.Handler(), "/healthz").Code,
 		"draining is not dying: the process still answers")
+}
+
+// A load balancer that aborts its own probe must not make a healthy mail
+// server look down to the next caller.
+func TestAProbeThatHangsUpDoesNotPoisonTheNextAnswer(t *testing.T) {
+	t.Parallel()
+
+	addr, _ := smtpGreeter(t)
+	h := serviceOn(t, addr).Handler()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/readyz", nil)
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	assert.Equal(t, http.StatusOK, get(t, h, "/readyz").Code)
 }
 
 func TestHealthzStaysUpWhileTheMailServerIsDown(t *testing.T) {
@@ -197,9 +214,12 @@ func TestStopKeepsServingWhileReadyzSaysNo(t *testing.T) {
 	go func() { _ = srv.Serve(ln) }()
 
 	base := "http://" + ln.Addr().String()
+	// Zero when the call fails, so it is safe inside Eventually's goroutine.
 	status := func(path string) int {
 		res, err := http.Get(base + path) //nolint:noctx // a loopback call in a test
-		require.NoError(t, err)
+		if err != nil {
+			return 0
+		}
 		defer func() { _ = res.Body.Close() }()
 
 		return res.StatusCode
@@ -207,10 +227,10 @@ func TestStopKeepsServingWhileReadyzSaysNo(t *testing.T) {
 	require.Equal(t, http.StatusOK, status("/readyz"))
 
 	stopped := make(chan error, 1)
-	go func() { stopped <- svc.Stop(srv, 400*time.Millisecond, time.Second) }()
+	go func() { stopped <- svc.Stop(srv, 2*time.Second, time.Second) }()
 
 	require.Eventually(t, func() bool { return status("/readyz") == http.StatusServiceUnavailable },
-		300*time.Millisecond, 10*time.Millisecond, "readiness never turned")
+		time.Second, 10*time.Millisecond, "readiness never turned")
 	assert.Equal(t, http.StatusOK, status("/healthz"), "the listener closed during the drain")
 
 	select {

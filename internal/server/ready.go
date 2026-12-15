@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	// probeTimeout is how long /readyz waits on the mail servers. It sits well
-	// under the ten seconds a compose healthcheck allows by default, so the
-	// orchestrator gets an answer instead of timing out on us.
+	// probeTimeout is how long /readyz waits on the mail servers. It sits under
+	// the timeout an orchestrator gives its probe (the README's compose snippet
+	// uses five seconds), so it gets an answer instead of timing out on us.
 	probeTimeout = 2 * time.Second
 
 	// probeTTL is how long one answer is reused. An orchestrator polling every
@@ -93,7 +93,10 @@ func (r *readiness) probe(ctx context.Context) error {
 		return r.err
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	// Cut loose from the request: the answer is shared and cached, so a caller
+	// who hangs up mid-probe must not turn it into a failure for everyone else
+	// for the next few seconds.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), probeTimeout)
 	defer cancel()
 
 	errs := make(chan error, len(r.checkers))
@@ -103,8 +106,19 @@ func (r *readiness) probe(ctx context.Context) error {
 
 	r.err = nil
 	for range r.checkers {
-		if err := <-errs; err != nil && r.err == nil {
-			r.err = err
+		// Select on the deadline too, so a Check that ignores its context
+		// can't hold every waiting request past the timeout.
+		select {
+		case err := <-errs:
+			if err != nil && r.err == nil {
+				r.err = err
+			}
+		case <-ctx.Done():
+			r.err = ctx.Err()
+		}
+
+		if r.err != nil {
+			break
 		}
 	}
 	r.checked = time.Now()
