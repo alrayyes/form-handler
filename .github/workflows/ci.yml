@@ -247,6 +247,8 @@ jobs:
         run: bun run lint:md
       - name: Check that leftover Vale styles stay ignored
         run: ./scripts/test-ignored-styles.sh
+      - name: Test the release-type check
+        run: .ci/test-check-release-type
 
   # Biome takes every file type it supports, which in a Go repository is the
   # JSON: the tooling manifests, the linter configs, and what release-please
@@ -290,6 +292,17 @@ jobs:
         # diff; what gets linted is the `apis` list in redocly.yaml either way.
         run: bun run lint:api -- --format=github-actions
 
+  # release.yml hands .goreleaser.yml to goreleaser only once a tag exists, so a
+  # broken file would otherwise surface mid-release. The same script and the
+  # same pinned image the pre-push hook uses.
+  goreleaser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: goreleaser check
+        run: ./scripts/hook-tool.sh goreleaser check
+
   # A hook is something you can skip, and the version number depends on these
   # messages being right, so the whole branch is checked here as well.
   commits:
@@ -310,6 +323,19 @@ jobs:
             --from "${{ github.event.pull_request.base.sha }}" \
             --to "${{ github.event.pull_request.head.sha }}" \
             --verbose
+      # feat:, fix: and perf: are what cut a release, so each must touch logic
+      # code. release-please reads no paths. Merge commits are skipped.
+      - name: Check release types
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            # shellcheck disable=SC2046
+            git log -1 --format=%s "$sha" |
+              .ci/check-release-type $(git diff-tree --no-commit-id --name-only -r "$sha") ||
+              { echo "commit $sha"; exit 1; }
+          done
 
   # Proves the image still builds before anyone merges, without publishing
   # anything. The release workflow builds it the same way and does push.
@@ -356,7 +382,19 @@ jobs:
   # requests and is left out of needs. This job checks the assembled site on
   # pull requests too; only `deploy` waits for master.
   reports:
-    needs: [lint, test, integration, prose, json, api, audit, image, container]
+    needs:
+      [
+        lint,
+        test,
+        integration,
+        prose,
+        json,
+        api,
+        goreleaser,
+        audit,
+        image,
+        container,
+      ]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

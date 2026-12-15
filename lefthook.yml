@@ -1,6 +1,16 @@
 # The same commands CI runs, so the two cannot drift. The hook catches it
 # early; CI is the gate that cannot be skipped.
 
+# Silent on a clean run, full detail on a failure. The default banner and
+# per-job lines are noise once a hook's output lands in an agent's tool result.
+output:
+  - failure
+
+# CI-only on purpose: the integration and container tests (a Docker daemon, and
+# ko for the second, about a minute each), CodeQL, Scorecard, the advisory scan,
+# the image-pin check and the Pages report. Hook-only: nothing. Every other
+# check here runs in CI as well.
+
 # pre-commit may write. Let every fixer run and restage what it touched — a
 # commit should not fail over a quote style a tool can settle by itself.
 pre-commit:
@@ -27,7 +37,9 @@ pre-commit:
     - name: markdownlint
       glob: "*.md"
       exclude: ".claude/"
-      run: bunx markdownlint-cli2 {staged_files}
+      # --no-globs: the config's own globs would otherwise add the whole tree to
+      # the staged list, and an unstaged broken file would fail the commit.
+      run: bunx markdownlint-cli2 --no-globs {staged_files}
 
     # Fast enough for a commit. LTeX is not — around eight seconds a file — so
     # mechanics run at push instead, where the wait is paid once rather than
@@ -70,6 +82,11 @@ commit-msg:
     - name: commitlint
       run: bunx commitlint --edit {1}
 
+    # feat:, fix: and perf: cut a release, so each has to touch logic code. CI
+    # runs the same script over every commit and over the pull request title.
+    - name: release-type
+      run: .ci/check-release-type-staged {1}
+
 # pre-push never writes. A hook rewriting files under a push leaves the pushed
 # commit and the working tree disagreeing about what was reviewed.
 #
@@ -81,16 +98,42 @@ pre-push:
   parallel: true
   jobs:
     - name: dependabot-auto-merge-test
+      glob:
+        - "scripts/test-dependabot-auto-merge.sh"
+        - ".github/workflows/dependabot-auto-merge.yml"
       run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
     - name: hook-tool-test
+      glob:
+        - "scripts/hook-tool.sh"
+        - "scripts/test-hook-tool.sh"
       run: ./scripts/test-hook-tool.sh
+    - name: release-type-test
+      glob:
+        - ".ci/*"
+      run: .ci/test-check-release-type && shellcheck .ci/check-release-type .ci/check-release-type-staged .ci/test-check-release-type
+
+    # The same file release.yml hands to goreleaser, validated before a tag
+    # finds out it is broken. Runs from the image .github/goreleaser/ pins.
+    - name: goreleaser-check
+      glob:
+        - ".goreleaser.yml"
+        - ".github/goreleaser/Dockerfile"
+      run: ./scripts/hook-tool.sh goreleaser check
 
     # The whole history rather than the unpushed range: it takes well under a
     # second at this size, and CI does the same (rules/secrets.md).
+    # No glob: a secret can arrive in any file, and the scan is of history, not of
+    # what this push touches.
     - name: gitleaks
       run: ./scripts/hook-tool.sh gitleaks git --redact --no-banner
 
     - name: test
+      glob:
+        - "*.go"
+        - "go.mod"
+        - "go.sum"
+        # The contract tests read the spec and check the handler against it.
+        - "api/*"
       run: ./scripts/go-in-docker.sh 'go test ./...'
 
     # Through golangci-lint's own pinned image (scripts/golangci-lint-in-docker.sh),
@@ -103,6 +146,11 @@ pre-push:
     # integration and container tests go unlinted here and fail there
     # instead.
     - name: golangci-lint
+      glob:
+        - "*.go"
+        - "go.mod"
+        - "go.sum"
+        - ".golangci.yml"
       run: ./scripts/golangci-lint-in-docker.sh 'golangci-lint run --build-tags=integration,containertest ./...'
 
     # -mod=readonly only fails a build on a missing require — it says nothing
@@ -110,27 +158,46 @@ pre-push:
     # would rewrite, or a go.sum entry for a module nothing imports anymore.
     # -diff prints that drift and exits non-zero without touching the file.
     - name: go-mod-tidy
+      glob:
+        - "*.go"
+        - "go.mod"
+        - "go.sum"
       run: ./scripts/go-in-docker.sh 'go mod tidy -diff'
 
     # Catches go.mod formatting drift that slipped past pre-commit — a commit
     # made with --no-verify, or go.mod edited by something other than a
     # staged commit.
     - name: go-mod-fmt
+      glob:
+        - "go.mod"
       run: ./scripts/go-in-docker.sh 'go mod edit -fmt go.mod && git diff --exit-code go.mod'
 
     - name: markdownlint
+      glob:
+        - "*.md"
+        - ".markdownlint-cli2.yaml"
       run: bun run lint:md
 
     - name: biome
+      glob:
+        - "*.json"
+        - "*.md"
+        - "*.yml"
+        - "*.yaml"
       run: bun run lint:json
 
     - name: sort-package-json
+      glob:
+        - "package.json"
       run: bun run lint:package-json
 
     # Redocly lints the `apis` list in redocly.yaml and takes no staged file
     # list, so it runs here and in CI rather than at commit: at commit it
     # would judge the working tree, not what the commit contains.
     - name: redocly
+      glob:
+        - "api/*"
+        - "redocly.yaml"
       run: bun run lint:api
 
     # Every other linter here runs at commit, at push and in CI. Vale ran at
@@ -138,6 +205,10 @@ pre-push:
     # workflow as a block of bash with nothing a hook could reuse. It is a
     # script now, and this is the whole-tree run that was missing.
     - name: vale
+      glob:
+        - "*.md"
+        - ".vale.ini"
+        - "styles/*"
       run: bun run lint:prose
 
     # Grammar and spelling. Left out of the hooks until now on the grounds that

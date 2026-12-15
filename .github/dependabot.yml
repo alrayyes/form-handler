@@ -138,3 +138,24 @@ updates:
       ltex-major:
         patterns: ["*"]
         update-types: [major]
+
+  # The stub Dockerfile that pins the goreleaser image scripts/hook-tool.sh
+  # runs for `goreleaser check`. ci: because it changes the pipeline, not what
+  # ships.
+  - package-ecosystem: docker
+    directory: /.github/goreleaser
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      goreleaser:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      goreleaser-major:
+        patterns: ["*"]
+        update-types: [major]

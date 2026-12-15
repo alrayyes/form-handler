@@ -56,6 +56,15 @@ grep -Fq -- "-v $tmp/repo/.git:$tmp/repo/.git " "$tmp/args" || fail "a linked wo
 GIT_INDEX_FILE="$tmp/index" PATH="$tmp/bin:$PATH" "$script" shellcheck a.sh >"$tmp/log" 2>&1 || fail "the run failed under a hook: $(cat "$tmp/log")"
 grep -Fq -- '-e GIT_INDEX_FILE ' "$tmp/args" || fail "a hook's index is not passed on"
 
+# goreleaser reads its pin from the stub Dockerfile Dependabot tracks, and the
+# image's entrypoint is goreleaser, so the arguments follow the image.
+goreleaser="ghcr.io/goreleaser/goreleaser:v0.0.0@sha256:$(printf '%064d' 2)"
+mkdir -p "$tmp/repo/.github/goreleaser"
+echo "FROM $goreleaser" >"$tmp/repo/.github/goreleaser/Dockerfile"
+cd "$tmp/repo"
+PATH="$tmp/bin:$PATH" "$script" goreleaser check >"$tmp/log" 2>&1 || fail "the goreleaser run failed: $(cat "$tmp/log")"
+grep -Eq -- "$goreleaser check\$" "$tmp/args" || fail "the pinned goreleaser image did not get its arguments: $(cat "$tmp/args")"
+
 ! PATH="$tmp/bin:$PATH" "$script" gitleaks >"$tmp/log" 2>&1 || fail "passed with no image pinned"
 grep -Fq 'no gitleaks image pinned' "$tmp/log" || fail "the missing pin is not named: $(cat "$tmp/log")"
 

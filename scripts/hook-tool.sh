@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Runs a linter the hooks need from its pinned image, so no machine installs its
-# own copy. Usage: <this script> <gitleaks|shellcheck> [args…]
+# own copy. Usage: <this script> <gitleaks|shellcheck|goreleaser> [args…]
 set -eu
 
 tool=${1:?name a tool}
@@ -8,6 +8,7 @@ shift
 case $tool in
 gitleaks) repo='ghcr\.io/gitleaks/gitleaks' ;;
 shellcheck) repo='koalaman/shellcheck' ;;
+goreleaser) repo='ghcr\.io/goreleaser/goreleaser' ;;
 *)
   echo "unknown hook tool: $tool" >&2
   exit 1

@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+set -eu
+
+# commit-msg wrapper for check-release-type. An amend stages only what it adds,
+# so a message that keeps HEAD's subject is judged with HEAD's files too.
+
+subject=$(head -n1 "$1")
+files=$(git diff --cached --name-only)
+if [ "$subject" = "$(git log -1 --format=%s 2>/dev/null)" ]; then
+	files="$files
+$(git diff-tree --no-commit-id --name-only -r --root HEAD)"
+fi
+
+# shellcheck disable=SC2086 # one path per word
+printf '%s\n' "$subject" | "$(dirname "$0")/check-release-type" $files
