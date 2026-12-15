@@ -46,13 +46,23 @@ func TestParseReadsEveryForm(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, forms, 2)
 
-	assert.Equal(t, "marketing", forms[0].ID)
-	assert.Equal(t, []string{"https://www.example.com", "https://example.com"}, forms[0].Origins)
-	assert.Equal(t, "info@example.com", forms[0].To)
-	assert.Equal(t, 20, forms[0].RateLimitPerHour)
+	t.Run("the first form keeps its identity and recipient", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "marketing", forms[0].ID)
+		assert.Equal(t, "info@example.com", forms[0].To)
+	})
 
-	assert.Equal(t, "careers", forms[1].ID)
-	assert.Equal(t, "jobs@example.com", forms[1].To)
+	t.Run("the first form keeps its origins and its limit", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, []string{"https://www.example.com", "https://example.com"}, forms[0].Origins)
+		assert.Equal(t, 20, forms[0].RateLimitPerHour)
+	})
+
+	t.Run("the second form keeps its own identity and recipient", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "careers", forms[1].ID)
+		assert.Equal(t, "jobs@example.com", forms[1].To)
+	})
 }
 
 // An omitted rate limit is not "no rate limit". Zero is a value someone may
@@ -229,14 +239,24 @@ forms:
 
 	// The top-level block is the default, so a form that does not name a
 	// server inherits it rather than repeating it.
-	assert.Equal(t, "smtp.eu.mailgun.org:587", forms[0].SMTP.Addr)
-	assert.Equal(t, "postmaster@mg.example.com", forms[0].SMTP.Username)
-	assert.Equal(t, "secret-for-com", forms[0].SMTP.Password)
+	t.Run("a form that names no server inherits the default one", func(t *testing.T) {
+		assert.Equal(t, "smtp.eu.mailgun.org:587", forms[0].SMTP.Addr)
+	})
+
+	t.Run("a form's login comes from its own username and secret", func(t *testing.T) {
+		assert.Equal(t, "postmaster@mg.example.com", forms[0].SMTP.Username)
+		assert.Equal(t, "secret-for-com", forms[0].SMTP.Password)
+	})
 
 	// And a form that does name one overrides it.
-	assert.Equal(t, "smtp.mailgun.org:587", forms[1].SMTP.Addr)
-	assert.Equal(t, "postmaster@mg.example.org", forms[1].SMTP.Username)
-	assert.Equal(t, "secret-for-org", forms[1].SMTP.Password)
+	t.Run("a form that names a server overrides the default", func(t *testing.T) {
+		assert.Equal(t, "smtp.mailgun.org:587", forms[1].SMTP.Addr)
+	})
+
+	t.Run("the second form's login is its own, not the first's", func(t *testing.T) {
+		assert.Equal(t, "postmaster@mg.example.org", forms[1].SMTP.Username)
+		assert.Equal(t, "secret-for-org", forms[1].SMTP.Password)
+	})
 }
 
 // The point of password_env: the forms file describes which secret to use

@@ -130,19 +130,41 @@ func TestSendReachesMailgunAsThatDomain(t *testing.T) {
 
 	// The domain is in the path, which is what makes one login per sending
 	// domain work at all.
-	assert.Contains(t, got.path, "mg.example.com")
-	assert.Equal(t, "api", got.user)
-	assert.Equal(t, "key-secret", got.password)
+	t.Run("the sending domain is in the path", func(t *testing.T) {
+		t.Parallel()
+		assert.Contains(t, got.path, "mg.example.com")
+	})
 
-	assert.Equal(t, "site@mg.example.com", got.fields["from"])
-	assert.Equal(t, "info@example.com", got.fields["to"])
-	assert.Equal(t, "Contact form: Ada Lovelace", got.fields["subject"])
-	assert.Contains(t, got.fields["text"], "awkward system")
+	t.Run("it logs in as api with the key", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "api", got.user)
+		assert.Equal(t, "key-secret", got.password)
+	})
+
+	t.Run("it sends from the configured address", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "site@mg.example.com", got.fields["from"])
+	})
+
+	t.Run("it sends to the configured inbox", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "info@example.com", got.fields["to"])
+	})
+
+	t.Run("it carries the subject and the body", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "Contact form: Ada Lovelace", got.fields["subject"])
+		assert.Contains(t, got.fields["text"], "awkward system")
+	})
+
 	// Same rule as the SMTP adapter: the visitor's address is where a reply
 	// goes, never who the mail claims to be from. Sending as them fails SPF for
 	// their domain and files the whole thing as spam.
-	assert.Equal(t, "ada@example.com", got.fields["h:Reply-To"])
-	assert.NotEqual(t, "ada@example.com", got.fields["from"])
+	t.Run("the visitor is the reply-to and never the sender", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, "ada@example.com", got.fields["h:Reply-To"])
+		assert.NotEqual(t, "ada@example.com", got.fields["from"])
+	})
 }
 
 // The submitter's name and address belong in the body too, or whoever reads the
