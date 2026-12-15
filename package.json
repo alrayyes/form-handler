@@ -15,6 +15,7 @@
   },
   "overrides": {
     "fast-uri": "4.2.2",
+    "glob": "15.0.5",
     "js-yaml": "5.4.1",
     "katex": "0.19.0",
     "smol-toml": "1.9.1"
