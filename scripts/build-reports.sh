@@ -2,7 +2,8 @@
 # Assembles site/reports/ from the files the test job writes: junit.xml and
 # coverage.out in the current directory. CI runs it on every pull request as
 # well as on master, so a broken conversion fails before the merge; only the
-# Pages upload and deploy wait for master.
+# Pages upload and deploy wait for master. The coverage HTML is the
+# ReportGenerator step's in ci.yml.
 set -euo pipefail
 
 out="${1:-site/reports}"
@@ -18,7 +19,6 @@ cp junit.xml "$out/tests/unit.xml"
 go tool gocover-cobertura -ignore-files 'cmd/form-handler/main\.go' \
   <coverage.out >"$out/coverage/coverage.xml"
 cp coverage.out "$out/coverage/coverage.out"
-go tool cover -html=coverage.out -o "$out/coverage/index.html"
 
 # The API reference rides along so it is published with the spec it renders.
 "$(dirname "${BASH_SOURCE[0]}")/build-docs.sh" "$out"

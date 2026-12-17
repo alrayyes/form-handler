@@ -102,6 +102,12 @@ pre-push:
         - "scripts/test-dependabot-auto-merge.sh"
         - ".github/workflows/dependabot-auto-merge.yml"
       run: ./scripts/test-dependabot-auto-merge.sh && shellcheck scripts/test-dependabot-auto-merge.sh
+    - name: coverage-report-test
+      glob:
+        - "scripts/test-coverage-report.sh"
+        - "scripts/build-reports.sh"
+        - ".github/workflows/ci.yml"
+      run: ./scripts/test-coverage-report.sh && shellcheck scripts/test-coverage-report.sh
     - name: build-docs-test
       glob:
         - "scripts/build-docs.sh"
