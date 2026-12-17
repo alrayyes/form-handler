@@ -493,7 +493,8 @@ non-root user, so there is nothing to add for that.
 Every push to `master` with a green pipeline publishes its reports:
 
 - [Test results][tests] (JUnit XML)
-- [Coverage][cov] (HTML)
+- [Coverage][cov] (HTML, built by `ReportGenerator`: a summary and a sortable
+  table)
 - [Coverage][cov-xml] (Cobertura XML, with the Go `coverage.out` beside it)
 - [API reference][api] (the OpenAPI spec, rendered with Scalar)
 
