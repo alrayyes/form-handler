@@ -13,6 +13,7 @@ date="$(date -u +%Y-%m-%d)"
 mkdir -p "$out/tests" "$out/coverage"
 
 cp junit.xml "$out/tests/unit.xml"
+python3 "$(dirname "$0")/tests-index.py" "$out/tests"
 
 # cmd/form-handler/main.go is the composition root. codecov.yml ignores it, so
 # the published number leaves it out too, or the two would disagree.
