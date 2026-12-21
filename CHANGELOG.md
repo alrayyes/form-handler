@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/alrayyes/form-handler/compare/v2.4.0...v2.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** bump the go-dependencies group with 4 updates ([#282](https://github.com/alrayyes/form-handler/issues/282)) ([719581c](https://github.com/alrayyes/form-handler/commit/719581c76c4313f73af20eaaf440463b64717759))
+
 ## [2.4.0](https://github.com/alrayyes/form-handler/compare/v2.3.0...v2.4.0) (2026-12-15)
 
 
