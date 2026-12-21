@@ -21,13 +21,13 @@
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@redocly/cli": "2.91.0",
+    "@redocly/cli": "2.95.1",
     "@stoplight/spectral-cli": "6.17.1",
     "@stoplight/spectral-owasp-ruleset": "2.0.1",
-    "lefthook": "2.3.2",
+    "lefthook": "2.3.3",
     "markdownlint-cli2": "0.24.2",
     "sort-package-json": "4.1.0"
   },
