@@ -6,7 +6,7 @@
 // integration test in internal/server, every unit test — proves the Go code
 // works and never touches the compiled binary. There is no Dockerfile; ko
 // assembles the image (.ko.yaml), and this is what starts it, sends it a real
-// request, and asserts on the running container rather than on server.New.
+// request, and asserts on the running container rather than on server.Build.
 //
 // It stays thin on purpose. Routing, header injection, CORS, per-form SMTP —
 // all of that is already proven in-process, faster, in

@@ -20,7 +20,7 @@ import (
 )
 
 // ErrNoMailProvider is returned when a Form has neither SMTP nor Mailgun
-// configured. config.Load and config.LoadForms both refuse to produce a Form
+// configured. config.LoadFlags and config.LoadForms both refuse to produce a Form
 // like this, so reaching it means the two have drifted apart rather than
 // that somebody misconfigured something.
 var ErrNoMailProvider = errors.New("no mail provider configured")
