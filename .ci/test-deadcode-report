@@ -1,0 +1,87 @@
+#!/usr/bin/env sh
+set -eu
+
+# Cases for .ci/deadcode-report, with a fake `go`: `go build -o <out>` writes a
+# fake deadcode that prints the fixture for the GOOS it runs under.
+
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fail=0
+
+mkdir -p "$work/bin"
+cat >"$work/bin/go" <<'FAKE'
+#!/bin/sh
+[ -z "${FAKE_BUILD_FAILS:-}" ] || exit 1
+out=
+while [ $# -gt 0 ]; do
+	[ "$1" = -o ] && out=$2
+	shift
+done
+cat >"$out" <<'TOOL'
+#!/bin/sh
+[ -z "${FAKE_RUN_FAILS:-}" ] || exit 1
+cat "$FAKE_FINDINGS/$GOOS"
+TOOL
+chmod +x "$out"
+FAKE
+chmod +x "$work/bin/go"
+
+# fixture <name> <allow lines> <linux> <darwin> <windows>
+fixture() {
+	mkdir -p "$work/$1"
+	printf '%b' "$2" >"$work/$1/.deadcode-allow"
+	printf '%b' "$3" >"$work/$1/linux"
+	printf '%b' "$4" >"$work/$1/darwin"
+	printf '%b' "$5" >"$work/$1/windows"
+}
+
+# run <name> [arguments...]: the report's stdout; its status is the report's.
+run() {
+	dir=$work/$1
+	shift
+	(cd "$dir" && PATH="$work/bin:$PATH" FAKE_FINDINGS="$dir" "$here/deadcode-report" "$@" 2>/dev/null)
+}
+
+# check <name> <expected status: ok|broken> <expected stdout> [arguments...]
+check() {
+	name=$1 want=$2 expected=$3
+	shift 3
+	if got=$(run "$name" "$@"); then status=ok; else status=broken; fi
+	if [ "$status" = "$want" ] && { [ "$want" = broken ] || [ "$got" = "$expected" ]; }; then
+		echo "ok   $name"
+	else
+		echo "FAIL $name: expected $want [$expected], got $status [$got]"
+		fail=1
+	fi
+}
+
+f='example/a Gone\n'
+
+fixture "nothing-found" "" "" "" ""
+check "nothing-found" ok ""
+
+fixture "a-new-finding-passes-but-is-printed" "" "$f" "$f" "$f"
+check "a-new-finding-passes-but-is-printed" ok "example/a Gone"
+
+fixture "a-grandfathered-finding-is-quiet" "$f" "$f" "$f" "$f"
+check "a-grandfathered-finding-is-quiet" ok ""
+
+fixture "list-prints-grandfathered-ones-too" "$f" "$f" "$f" "$f"
+check "list-prints-grandfathered-ones-too" ok "example/a Gone" --list
+
+fixture "no-allow-file" "" "" "" ""
+rm "$work/no-allow-file/.deadcode-allow"
+check "no-allow-file" broken ""
+
+fixture "a-build-failure" "" "" "" ""
+FAKE_BUILD_FAILS=1 && export FAKE_BUILD_FAILS
+check "a-build-failure" broken ""
+unset FAKE_BUILD_FAILS
+
+fixture "a-deadcode-failure" "" "" "" ""
+FAKE_RUN_FAILS=1 && export FAKE_RUN_FAILS
+check "a-deadcode-failure" broken ""
+unset FAKE_RUN_FAILS
+
+exit "$fail"

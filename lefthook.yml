@@ -97,6 +97,10 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    # The dead-code report's own cases. The report itself runs in CI only.
+    - name: deadcode-report-test
+      run: ./.ci/test-deadcode-report
+
     - name: dependabot-auto-merge-test
       glob:
         - "scripts/test-dependabot-auto-merge.sh"

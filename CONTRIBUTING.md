@@ -49,6 +49,23 @@ pipeline otherwise, not at the commit.
 Nothing else needs installing. The Go dependencies come from `go.mod`, and
 every other tool runs from a pinned container image or through `bunx`.
 
+## Dead code
+
+[`deadcode`](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode) reports
+functions no `main` can reach, including exported ones. Tests don't count as
+callers. It's pinned as a tool in `go.mod` and is report-only: CI runs
+`.ci/deadcode-report`, which prints what's new and passes either way. It runs
+for `linux`, the only OS a release builds for.
+
+```sh
+.ci/deadcode-report        # what's new, report-only
+.ci/test-deadcode-report   # the report's own cases
+```
+
+`.deadcode-allow` lists the findings to keep quiet about, one `<package>
+<function>` per line. Rewrite it with `.ci/deadcode-report --list`, redirected
+into the file.
+
 ## How it fits together
 
 Ports and adapters, sized to a service this small rather than as a layer cake.
@@ -62,7 +79,7 @@ no adapter.
 implement those interfaces and depend inward on `contact`, never the reverse.
 `internal/config` is the only package that reads the environment.
 
-`internal/server.New` is the composition root. It is the one place that knows
+`internal/server.Build` is the composition root. It is the one place that knows
 both the ports and the adapters exist, and `mailerFor` in that file is the
 whole of its knowledge about providers: adding a third means a case in that
 switch and a package beside the other two, with nothing in `internal/contact`

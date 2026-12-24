@@ -65,6 +65,12 @@ jobs:
 
       - name: Check the Docker wrappers create their caches
         run: ./scripts/test-docker-cache-dirs.sh
+      # Report-only: prints functions nothing reaches that .deadcode-allow
+      # doesn't list. A finding passes, a broken run fails. Not a hook.
+      - name: deadcode (report-only)
+        run: .ci/deadcode-report
+      - name: the dead-code report's cases
+        run: sh .ci/test-deadcode-report && shellcheck .ci/deadcode-report .ci/test-deadcode-report
 
   # Fails only on advisories this change adds over its base (rules/dependencies.md): bun.lock
   # through bun audit, and Go through govulncheck, which reads the code as well as go.mod, so

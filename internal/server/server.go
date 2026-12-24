@@ -20,12 +20,14 @@ import (
 )
 
 // ErrNoMailProvider is returned when a Form has neither SMTP nor Mailgun
-// configured. config.Load and config.LoadForms both refuse to produce a Form
+// configured. config.LoadFlags and config.LoadForms both refuse to produce a Form
 // like this, so reaching it means the two have drifted apart rather than
 // that somebody misconfigured something.
 var ErrNoMailProvider = errors.New("no mail provider configured")
 
-// New builds the handler for every configured form.
+// Build builds the service for every configured form. Service.Handler serves
+// it, and the caller keeps the Service to say it is about to stop, which is
+// what lets /readyz say so before the listener closes.
 //
 // Each form gets its own contact.Handler — its own origins, subject, and rate
 // limit — and its own mail.SMTP carrying that form's server, login, From and
@@ -34,17 +36,6 @@ var ErrNoMailProvider = errors.New("no mail provider configured")
 // then it would deliver somebody's application to the marketing inbox. It also
 // could not hold two logins at once, which a provider that authenticates per
 // sending domain requires.
-func New(cfg config.Config, log *slog.Logger) (http.Handler, error) {
-	svc, err := Build(cfg, log)
-	if err != nil {
-		return nil, err
-	}
-
-	return svc.Handler(), nil
-}
-
-// Build is New for a caller that also has to tell the service it is about to
-// stop, which is what lets /readyz say so before the listener closes.
 func Build(cfg config.Config, log *slog.Logger) (*Service, error) {
 	mux := http.NewServeMux()
 	ready := &readiness{}
