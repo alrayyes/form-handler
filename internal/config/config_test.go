@@ -3,6 +3,7 @@
 package config_test
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
 	"strings"
@@ -335,7 +336,7 @@ func TestFormsFromEnvironmentBecomeTheDefaultForm(t *testing.T) {
 	t.Setenv("SMTP_USERNAME", "postmaster@mg.example.com")
 	t.Setenv("SMTP_PASSWORD", "secret")
 
-	cfg, err := config.Load()
+	cfg, err := load()
 
 	require.NoError(t, err)
 	require.Len(t, cfg.Forms, 1)
@@ -357,7 +358,7 @@ func TestLoadRequiresOriginsWhenConfiguredFromTheEnvironment(t *testing.T) {
 	t.Setenv("MAIL_FROM", "site@example.com")
 	t.Setenv("MAIL_TO", "info@example.com")
 
-	_, err := config.Load()
+	_, err := load()
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "ALLOWED_ORIGINS")
@@ -368,7 +369,7 @@ func TestLoadRequiresOriginsWhenConfiguredFromTheEnvironment(t *testing.T) {
 func TestLoadRequiresTheMailAddresses(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "https://www.example.com")
 
-	_, err := config.Load()
+	_, err := load()
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "MAIL_FROM")
@@ -385,7 +386,7 @@ func TestAFormsFileWinsOverTheEnvironmentForm(t *testing.T) {
 	t.Setenv("MAIL_TO", "leftover@example.com")
 	t.Setenv("ALLOWED_ORIGINS", "https://www.example.com")
 
-	cfg, err := config.Load()
+	cfg, err := load()
 
 	require.NoError(t, err)
 	require.Len(t, cfg.Forms, 2)
@@ -397,7 +398,7 @@ func TestAFormsFileWinsOverTheEnvironmentForm(t *testing.T) {
 func TestAMissingFormsFileIsAnError(t *testing.T) {
 	t.Setenv("FORMS_FILE", "/nonexistent/forms.yaml")
 
-	_, err := config.Load()
+	_, err := load()
 
 	require.Error(t, err)
 }
@@ -554,4 +555,18 @@ func TestDrainDelayDefaultsToFiveSecondsAndTakesADuration(t *testing.T) {
 
 		require.ErrorIs(t, err, config.ErrDrainDelayInvalid)
 	})
+}
+
+// load builds the configuration from the environment alone, as the command
+// does when no flag is set.
+func load() (config.Config, error) {
+	fs := pflag.NewFlagSet("form-handler", pflag.ContinueOnError)
+	config.BindFlags(fs)
+
+	cfg, err := config.LoadFlags(fs)
+	if err != nil {
+		return config.Config{}, fmt.Errorf("load: %w", err)
+	}
+
+	return cfg, nil
 }

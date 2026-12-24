@@ -24,7 +24,6 @@ import (
 	"time"
 
 	"github.com/alrayyes/form-handler/internal/config"
-	"github.com/alrayyes/form-handler/internal/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
@@ -229,7 +228,7 @@ func TestHealthzAnswersWithoutTouchingSMTP(t *testing.T) {
 
 func start(t *testing.T, cfg config.Config) *httptest.Server {
 	t.Helper()
-	h, err := server.New(cfg, slog.New(slog.DiscardHandler))
+	h, err := newHandler(cfg, slog.New(slog.DiscardHandler))
 	require.NoError(t, err, "build the server")
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)

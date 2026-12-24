@@ -5,6 +5,7 @@ package server_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -28,7 +29,7 @@ func serve(t *testing.T, level slog.Level) (http.Handler, func() []entry) {
 	var buf bytes.Buffer
 	log := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: level}))
 
-	h, err := server.New(config.Config{
+	h, err := newHandler(config.Config{
 		Forms: []config.Form{{
 			ID:               config.DefaultFormID,
 			Origins:          []string{"https://www.example.com"},
@@ -175,4 +176,14 @@ func TestARefusalGetsBothAnAccessLineAndAReason(t *testing.T) {
 	}
 	assert.True(t, access, "no access line")
 	assert.True(t, reason, "no reason line")
+}
+
+// newHandler is server.Build for a test that only needs the handler.
+func newHandler(cfg config.Config, log *slog.Logger) (http.Handler, error) {
+	svc, err := server.Build(cfg, log)
+	if err != nil {
+		return nil, fmt.Errorf("build: %w", err)
+	}
+
+	return svc.Handler(), nil
 }

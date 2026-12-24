@@ -62,7 +62,7 @@ no adapter.
 implement those interfaces and depend inward on `contact`, never the reverse.
 `internal/config` is the only package that reads the environment.
 
-`internal/server.New` is the composition root. It is the one place that knows
+`internal/server.Build` is the composition root. It is the one place that knows
 both the ports and the adapters exist, and `mailerFor` in that file is the
 whole of its knowledge about providers: adding a third means a case in that
 switch and a package beside the other two, with nothing in `internal/contact`

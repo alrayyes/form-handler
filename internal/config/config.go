@@ -171,14 +171,6 @@ func read(fs *pflag.FlagSet) (settings, error) {
 	return s, nil
 }
 
-// Load builds the configuration from the environment alone.
-func Load() (Config, error) {
-	fs := pflag.NewFlagSet("form-handler", pflag.ContinueOnError)
-	BindFlags(fs)
-
-	return LoadFlags(fs)
-}
-
 // LoadFlags builds the configuration from fs, which BindFlags defined and the
 // command line populated, and from the environment behind it.
 //
@@ -227,7 +219,7 @@ func LoadFlags(fs *pflag.FlagSet) (Config, error) {
 	return cfg, nil
 }
 
-// ListenAddr resolves just the listen address, by the same precedence Load uses.
+// ListenAddr resolves just the listen address, by the same precedence LoadFlags uses.
 // --healthcheck needs it and nothing else, and must not fail because a form's
 // settings are missing from the environment of a probe process.
 func ListenAddr(fs *pflag.FlagSet) (string, error) {
@@ -243,7 +235,7 @@ func ListenAddr(fs *pflag.FlagSet) (string, error) {
 	return s.Addr, nil
 }
 
-// Validate checks the configuration as a whole. It is the one place Load asks,
+// Validate checks the configuration as a whole. It is the one place LoadFlags asks,
 // after everything has been read.
 func (c Config) Validate() error {
 	if _, _, err := net.SplitHostPort(c.Addr); err != nil {

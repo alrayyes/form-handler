@@ -20,7 +20,6 @@ import (
 	"github.com/alrayyes/form-handler/internal/contact"
 	"github.com/alrayyes/form-handler/internal/contact/mailertest"
 	"github.com/alrayyes/form-handler/internal/ratelimit"
-	"github.com/alrayyes/form-handler/internal/server"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -271,7 +270,7 @@ var specCases = []specCase{{
 // that happens to behave alike today.
 func TestTheAliasIsTheDefaultFormItself(t *testing.T) {
 	t.Parallel()
-	mux, err := server.New(config.Config{
+	mux, err := newHandler(config.Config{
 		Forms: []config.Form{{
 			ID:               config.DefaultFormID,
 			Origins:          []string{specOrigin},
