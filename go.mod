@@ -90,6 +90,7 @@ require (
 
 tool (
 	github.com/boumenot/gocover-cobertura
+	golang.org/x/tools/cmd/deadcode
 	golang.org/x/vuln/cmd/govulncheck
 	gotest.tools/gotestsum
 )

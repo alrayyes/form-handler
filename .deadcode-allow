@@ -1,0 +1,9 @@
+github.com/alrayyes/form-handler/internal/contact/mailertest Contract
+github.com/alrayyes/form-handler/internal/contact/mailertest Fake.Breaks
+github.com/alrayyes/form-handler/internal/contact/mailertest Fake.Count
+github.com/alrayyes/form-handler/internal/contact/mailertest Fake.Send
+github.com/alrayyes/form-handler/internal/contact/mailertest Fake.Sent
+github.com/alrayyes/form-handler/internal/contact/mailertest NewFake
+github.com/alrayyes/form-handler/internal/contact/mailertest contractDelivery
+github.com/alrayyes/form-handler/internal/contact/mailertest contractFailure
+github.com/alrayyes/form-handler/internal/contact/mailertest message
