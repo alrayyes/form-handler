@@ -133,6 +133,11 @@ pre-push:
         - ".ci/ltex/Dockerfile"
         - ".github/workflows/*.yml"
       run: ./scripts/test-single-pins.sh
+    - name: required-checks-test
+      glob:
+        - "scripts/test-required-checks.sh"
+        - ".github/workflows/*.yml"
+      run: ./scripts/test-required-checks.sh
     - name: release-type-test
       glob:
         - ".ci/*"
