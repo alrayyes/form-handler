@@ -3,4 +3,4 @@
 # hook and CI run `goreleaser check` from this one pin (scripts/hook-tool.sh).
 # release.yml installs the same version through goreleaser-action; keep the two
 # tags together when this moves.
-FROM ghcr.io/goreleaser/goreleaser:v2.17.1@sha256:1098a0be4da1780f9616a85f4c5050447b53e3e74804d8017ec1e2bbb1fb697a
+FROM ghcr.io/goreleaser/goreleaser:v2.20.7@sha256:c489b310547c51db587a9dee3650d5129b5a63ba10c11d61b96ec30e7d1b96e6
