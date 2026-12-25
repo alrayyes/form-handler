@@ -1,0 +1,52 @@
+# Opens a pull request when a Go patch release ships. Dependabot doesn't bump
+# go.mod's `go` line (dependabot-core#9057).
+name: go-version
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-version
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # RELEASE_TOKEN, not GITHUB_TOKEN: a pull request opened with the latter
+      # has its CI held for approval.
+      # The persisted credential is what `git push` below uses.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: # zizmor: ignore[artipacked]
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - id: bump
+        # Two lines, so a failing script fails the step.
+        run: |
+          version=$(./scripts/bump-go.sh)
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: open the pull request
+        if: steps.bump.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          branch="ci/go-$VERSION"
+          # The pull request, not the branch: a run that pushed and then
+          # failed to open one has to be able to try again.
+          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo "$branch already has a pull request"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "fix(deps): build with go $VERSION"
+          git push --force origin "$branch"
+          gh pr create --head "$branch" --label dependencies \
+            --title "fix(deps): build with go $VERSION" \
+            --body "A newer Go patch release is out. Moves go.mod and the golang image pins on the same release."

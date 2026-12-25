@@ -18,8 +18,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-GO_VERSION=1.26.12
-GO_IMAGE_DIGEST=sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0
+# Written as one string: scripts/bump-go.sh moves a pin of this shape.
+GO_IMAGE=golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0
 
 # In a linked worktree .git is a file naming a directory in the main clone.
 # Mount that clone's git directory at the same path, read-only, so git inside
@@ -39,5 +39,5 @@ docker run --rm --user "$(id -u):$(id -g)" \
   -v "$(pwd):/src" -w /src \
   -e GOCACHE=/gocache -v "$HOME/.cache/go-build-docker:/gocache" \
   -e GOMODCACHE=/gomod -v "$HOME/.cache/go-mod-docker:/gomod" \
-  "golang:${GO_VERSION}-bookworm@${GO_IMAGE_DIGEST}" \
+  "$GO_IMAGE" \
   sh -c "$*"

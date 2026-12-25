@@ -138,6 +138,12 @@ pre-push:
         - "scripts/test-required-checks.sh"
         - ".github/workflows/*.yml"
       run: ./scripts/test-required-checks.sh
+    - name: bump-go-test
+      glob:
+        - "scripts/bump-go.sh"
+        - "scripts/test-bump-go.sh"
+        - ".github/workflows/go-version.yml"
+      run: ./scripts/test-bump-go.sh && shellcheck scripts/bump-go.sh scripts/test-bump-go.sh
     - name: release-type-test
       glob:
         - ".ci/*"

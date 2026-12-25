@@ -30,6 +30,7 @@ on:
       - ".github/workflows/ci.yml"
       - ".github/workflows/image-pins.yml"
       - ".github/scripts/check-image-pins.sh"
+      - "scripts/go-in-docker.sh"
       - "**/*_test.go"
 
 permissions:
