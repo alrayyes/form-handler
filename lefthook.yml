@@ -131,11 +131,11 @@ pre-push:
       run: .ci/test-check-release-type && shellcheck .ci/check-release-type .ci/check-release-type-staged .ci/test-check-release-type
 
     # The same file release.yml hands to goreleaser, validated before a tag
-    # finds out it is broken. Runs from the image .github/goreleaser/ pins.
+    # finds out it is broken. Runs from the image .ci/goreleaser/ pins.
     - name: goreleaser-check
       glob:
         - ".goreleaser.yml"
-        - ".github/goreleaser/Dockerfile"
+        - ".ci/goreleaser/Dockerfile"
       run: ./scripts/hook-tool.sh goreleaser check
 
     # The whole history rather than the unpushed range: it takes well under a
@@ -250,7 +250,7 @@ pre-push:
         - "*.md"
         - ".ltex.json"
         - "scripts/lint-mechanics.sh"
-        - ".github/ltex/Dockerfile"
+        - ".ci/ltex/Dockerfile"
       run: ./scripts/lint-mechanics.sh {push_files}
 
     # The integration and container tests are not here on purpose: both want a

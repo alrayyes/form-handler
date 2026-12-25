@@ -6,7 +6,7 @@
 # Two pins Dependabot cannot see, and which are updated by hand: the distroless
 # base image in .ko.yaml, and the Mailpit image the integration test uses. Both
 # are digest-pinned and neither lives anywhere Dependabot's ecosystems look.
-# The gitleaks image is tracked through the stub Dockerfile in .github/gitleaks/,
+# The gitleaks image is tracked through the stub Dockerfile in .ci/gitleaks/,
 # which gitleaks.yml builds; image-pins.yml still checks its digest.
 version: 2
 
@@ -76,10 +76,13 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
+  # The stub Dockerfiles live in .ci/, not .github/: Dependabot's docker jobs
+  # couldn't open a pull request for a file under .github/ (#292).
+  #
   # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
   # changes the pipeline, not what ships.
   - package-ecosystem: docker
-    directory: /.github/vale
+    directory: /.ci/vale
     schedule:
       interval: weekly
       day: monday
@@ -101,7 +104,7 @@ updates:
   # Dependabot doesn't read a workflow's `container:`, so the pin lives here.
   # ci: because it changes the pipeline, not what ships.
   - package-ecosystem: docker
-    directory: /.github/gitleaks
+    directory: /.ci/gitleaks
     schedule:
       interval: weekly
       day: monday
@@ -125,7 +128,7 @@ updates:
   # because Dependabot reads Dockerfiles and not a script. ci: because it
   # changes the pipeline, not what ships.
   - package-ecosystem: docker
-    directory: /.github/ltex
+    directory: /.ci/ltex
     schedule:
       interval: weekly
     commit-message:
@@ -143,7 +146,7 @@ updates:
   # runs for `goreleaser check`. ci: because it changes the pipeline, not what
   # ships.
   - package-ecosystem: docker
-    directory: /.github/goreleaser
+    directory: /.ci/goreleaser
     schedule:
       interval: weekly
       day: monday
