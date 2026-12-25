@@ -1,6 +1,6 @@
 module github.com/alrayyes/form-handler
 
-go 1.26.9
+go 1.26.12
 
 require (
 	github.com/mailgun/mailgun-go/v5 v5.22.4
