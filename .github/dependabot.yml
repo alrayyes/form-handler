@@ -11,8 +11,6 @@
 version: 2
 
 updates:
-  # The stub Dockerfiles live in .ci/, not .github/: Dependabot's docker jobs
-  # couldn't open a pull request for a file under .github/ (#292).
   - package-ecosystem: gomod
     directory: /
     schedule:
@@ -78,6 +76,9 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
+  # The stub Dockerfiles live in .ci/, not .github/: Dependabot's docker jobs
+  # couldn't open a pull request for a file under .github/ (#292).
+  #
   # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
   # changes the pipeline, not what ships.
   - package-ecosystem: docker
