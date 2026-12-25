@@ -78,12 +78,20 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # The stub Dockerfile Dependabot bumps is the only place the version is
+      # written, so `goreleaser check` and the release can't disagree.
+      - name: Read the goreleaser pin
+        id: goreleaser-pin
+        run: |
+          version=$(./scripts/goreleaser-version.sh)
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
       # Artefacts only. The release and its notes already exist, and goreleaser
       # is configured to leave both alone.
       - name: goreleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
-          version: v2.20.7
+          version: ${{ steps.goreleaser-pin.outputs.version }}
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

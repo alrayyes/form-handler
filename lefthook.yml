@@ -125,6 +125,14 @@ pre-push:
         - "scripts/hook-tool.sh"
         - "scripts/test-hook-tool.sh"
       run: ./scripts/test-hook-tool.sh
+    - name: single-pins-test
+      glob:
+        - "scripts/test-single-pins.sh"
+        - "scripts/goreleaser-version.sh"
+        - ".ci/goreleaser/Dockerfile"
+        - ".ci/ltex/Dockerfile"
+        - ".github/workflows/*.yml"
+      run: ./scripts/test-single-pins.sh
     - name: release-type-test
       glob:
         - ".ci/*"
