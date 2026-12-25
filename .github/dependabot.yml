@@ -13,6 +13,9 @@ version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
+    # Version updates cover direct requirements only unless told otherwise.
+    allow:
+      - dependency-type: all
     schedule:
       interval: weekly
       day: monday
