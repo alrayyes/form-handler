@@ -33,6 +33,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
 
+permissions:
+  contents: read
+
 # release-please keeps exactly one release pull request open at a time, so
 # this only ever runs against that one branch — cancel a superseded run
 # rather than letting two arming attempts overlap.
