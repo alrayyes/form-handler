@@ -50,14 +50,14 @@ Write the failing test first, at the lowest layer that can prove the change.
 
 Every image is pinned by tag and digest. Dependabot reads Dockerfiles, so
 those pins sit in stub Dockerfiles under `.ci/<tool>/` that nothing
-builds. Four pins live elsewhere, and a bump has to touch every copy:
+builds. A workflow reads the stub instead of repeating it
+(`scripts/test-single-pins.sh`). Two pins live elsewhere, and a bump has to
+touch every copy:
 
 - The distroless base image in `.ko.yaml`.
 - The Mailpit image in `README.md`, `ci.yml` (twice),
   `internal/server/server_integration_test.go` and
   `cmd/form-handler/container_test.go`.
-- goreleaser: `.ci/goreleaser/Dockerfile` and the version in `release.yml`.
-- LTeX: `.ci/ltex/Dockerfile` and `prose.yml`.
 
 `.github/scripts/check-image-pins.sh` runs weekly and files an issue when a
 tag has moved under its digest. The fix is a copy and paste of the digest into

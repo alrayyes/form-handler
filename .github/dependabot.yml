@@ -142,9 +142,9 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
-  # The stub Dockerfile that pins the goreleaser image scripts/hook-tool.sh
-  # runs for `goreleaser check`. ci: because it changes the pipeline, not what
-  # ships.
+  # The stub Dockerfile that pins goreleaser, for both `goreleaser check` and
+  # the version release.yml installs. ci: because it changes the pipeline, not
+  # what ships.
   - package-ecosystem: docker
     directory: /.ci/goreleaser
     schedule:
