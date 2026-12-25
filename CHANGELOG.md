@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.2](https://github.com/alrayyes/form-handler/compare/v2.4.1...v2.4.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** build with go 1.26.12 ([#293](https://github.com/alrayyes/form-handler/issues/293)) ([6acc160](https://github.com/alrayyes/form-handler/commit/6acc160cbb1187876fa4eed8bd9e6f08caa80371))
+
 ## [2.4.1](https://github.com/alrayyes/form-handler/compare/v2.4.0...v2.4.1) (2026-12-21)
 
 
