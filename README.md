@@ -507,6 +507,13 @@ the same files and publish nothing.
 [index]: https://apis.ryankes.eu/form-handler/reports/
 [api]: https://apis.ryankes.eu/form-handler/reports/docs/
 
+## Go patch releases
+
+A daily job opens a pull request when a Go patch release ships. It moves the
+`go` line in `go.mod` and the `golang` image that `scripts/go-in-docker.sh`
+runs. A new Go minor is left to a person, and once the current minor stops
+being supported the job turns red. It needs the `RELEASE_TOKEN` secret.
+
 ## Contributing
 
 Everything about working on this — how it is put together, how to run the
