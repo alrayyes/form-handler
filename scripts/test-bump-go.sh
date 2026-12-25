@@ -87,4 +87,11 @@ if PATH="$tmp/bin:$PATH" "$script" 2>/dev/null; then
 	fail "an unsupported minor passed silently"
 fi
 
+# A hook's GIT_DIR must not reach another repository.
+if [ -z "${BUMP_GO_NESTED:-}" ]; then
+	git init -q "$tmp/decoy"
+	BUMP_GO_NESTED=1 GIT_DIR="$tmp/decoy/.git" "${script%/*}/test-bump-go.sh" >/dev/null
+	[ -z "$(git -C "$tmp/decoy" ls-files)" ] || fail "the test wrote to GIT_DIR's repository"
+fi
+
 echo "bump-go: ok"
