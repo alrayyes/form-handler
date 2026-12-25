@@ -32,7 +32,7 @@ whoever changes it.
 
 - **[gitleaks](https://github.com/gitleaks/gitleaks)**, for the secret scan,
   needs nothing beyond Docker: the hooks and CI run the image
-  `.github/gitleaks/Dockerfile` pins. The pre-commit hook scans the staged
+  `.ci/gitleaks/Dockerfile` pins. The pre-commit hook scans the staged
   changes and the pre-push hook scans the whole history. CI does the same on
   every pull request and every push to `master`, and is never path-filtered.
 
@@ -295,7 +295,7 @@ that image for real.
 
 Secret scanning is its own workflow, `gitleaks`, and the one that is never
 skipped: no path filter, so a docs-only pull request is scanned like any other.
-It builds the stub `Dockerfile` in `.github/gitleaks/`, which pins the image by
+It builds the stub `Dockerfile` in `.ci/gitleaks/`, which pins the image by
 tag and digest and exists so Dependabot can bump it, then scans the whole
 history with `--redact` so a finding never reaches the log. The config is
 `.gitleaks.toml`, which extends the upstream defaults. If a scan finds
@@ -318,12 +318,12 @@ and neither reads the other.
 
 `scripts/vale.sh` runs Vale from a
 [container image](https://github.com/alrayyes/vale) that carries both style
-packages, so nothing downloads Vale or its styles. `.github/vale/Dockerfile` is
+packages, so nothing downloads Vale or its styles. `.ci/vale/Dockerfile` is
 the one place the image is pinned, and Dependabot bumps it there.
 
 Both run at push as well, from the same scripts, so a pipeline should not be
 the first place you learn about a misspelt product name. `mechanics` pulls
-the image `.github/ltex/Dockerfile` pins on first use, and a run takes about
+the image `.ci/ltex/Dockerfile` pins on first use, and a run takes about
 ten seconds after that. At push, it checks only the Markdown in the
 push, and all of it when `.ltex.json` or `scripts/lint-mechanics.sh` changed, so
 a push with no prose never starts the JVM. CI, and `bun run lint:mechanics` by

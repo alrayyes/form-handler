@@ -59,8 +59,8 @@ grep -Fq -- '-e GIT_INDEX_FILE ' "$tmp/args" || fail "a hook's index is not pass
 # goreleaser reads its pin from the stub Dockerfile Dependabot tracks, and the
 # image's entrypoint is goreleaser, so the arguments follow the image.
 goreleaser="ghcr.io/goreleaser/goreleaser:v0.0.0@sha256:$(printf '%064d' 2)"
-mkdir -p "$tmp/repo/.github/goreleaser"
-echo "FROM $goreleaser" >"$tmp/repo/.github/goreleaser/Dockerfile"
+mkdir -p "$tmp/repo/.ci/goreleaser"
+echo "FROM $goreleaser" >"$tmp/repo/.ci/goreleaser/Dockerfile"
 cd "$tmp/repo"
 PATH="$tmp/bin:$PATH" "$script" goreleaser check >"$tmp/log" 2>&1 || fail "the goreleaser run failed: $(cat "$tmp/log")"
 grep -Eq -- "$goreleaser check\$" "$tmp/args" || fail "the pinned goreleaser image did not get its arguments: $(cat "$tmp/args")"

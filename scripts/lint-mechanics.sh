@@ -10,13 +10,13 @@ cd "$(dirname "$0")/.."
 
 # Where ltex-cli-plus is already on PATH, as inside its image, it runs as it is.
 # Anywhere else the image runs under docker. It's pinned once, so the hook and
-# CI can't drift apart, in .github/ltex/Dockerfile.
+# CI can't drift apart, in .ci/ltex/Dockerfile.
 if command -v ltex-cli-plus >/dev/null 2>&1; then
   run_ltex() { ltex-cli-plus "$@"; }
 elif command -v docker >/dev/null 2>&1; then
-  image=$(grep -oE -m 1 'ghcr\.io/alrayyes/ltex-cli-plus:[^[:space:]]+@sha256:[0-9a-f]{64}' .github/ltex/Dockerfile)
+  image=$(grep -oE -m 1 'ghcr\.io/alrayyes/ltex-cli-plus:[^[:space:]]+@sha256:[0-9a-f]{64}' .ci/ltex/Dockerfile)
   if [ -z "$image" ]; then
-    echo "no ltex-cli-plus image in .github/ltex/Dockerfile" >&2
+    echo "no ltex-cli-plus image in .ci/ltex/Dockerfile" >&2
     exit 1
   fi
   # Pulled first, so a download that fails is named and never read as a prose
@@ -46,7 +46,7 @@ all=$(git ls-files '*.md' | grep -v '^CODE_OF_CONDUCT.md$' | grep -v '^CHANGELOG
 # file, checks them all, as CI would.
 files=$all
 if [ $# -gt 0 ]; then
-  if printf '%s\n' "$@" | grep -Eq '^(\.ltex\.json|scripts/lint-mechanics\.sh|\.github/ltex/Dockerfile)$'; then
+  if printf '%s\n' "$@" | grep -Eq '^(\.ltex\.json|scripts/lint-mechanics\.sh|\.ci/ltex/Dockerfile)$'; then
     files=$all
   else
     files=$(printf '%s\n' "$@" | grep -Fx -f <(printf '%s\n' "$all") || true)

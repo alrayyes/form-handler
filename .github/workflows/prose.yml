@@ -16,9 +16,9 @@ on:
       - "**/*.md"
       - .vale.ini
       - .ltex.json
-      - .github/ltex/**
+      - .ci/ltex/**
       - styles/**
-      - .github/vale/**
+      - .ci/vale/**
       - scripts/vale.sh
       - scripts/lint-prose.sh
       - scripts/lint-mechanics.sh
@@ -29,9 +29,9 @@ on:
       - "**/*.md"
       - .vale.ini
       - .ltex.json
-      - .github/ltex/**
+      - .ci/ltex/**
       - styles/**
-      - .github/vale/**
+      - .ci/vale/**
       - scripts/vale.sh
       - scripts/lint-prose.sh
       - scripts/lint-mechanics.sh
@@ -50,7 +50,7 @@ concurrency:
   group: prose-${{ github.ref }}
   cancel-in-progress: true
 
-# The ltex image is pinned in .github/ltex/Dockerfile and run by
+# The ltex image is pinned in .ci/ltex/Dockerfile and run by
 # scripts/lint-mechanics.sh, so the hook and this workflow cannot use
 # different versions of it.
 jobs:

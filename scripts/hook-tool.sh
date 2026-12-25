@@ -22,9 +22,9 @@ fi
 
 top=$(git rev-parse --show-toplevel)
 # The pin is wherever the forge's bot reads it: a workflow or a Dockerfile.
-image=$(cd "$top" && grep -rhoE "$repo:[^[:space:]]+@sha256:[0-9a-f]{64}" .forgejo .github 2>/dev/null | head -n 1) || true
+image=$(cd "$top" && grep -rhoE "$repo:[^[:space:]]+@sha256:[0-9a-f]{64}" .ci .forgejo .github 2>/dev/null | head -n 1) || true
 if [ -z "$image" ]; then
-  echo "no $tool image pinned by tag and digest under .forgejo or .github" >&2
+  echo "no $tool image pinned by tag and digest under .ci, .forgejo or .github" >&2
   exit 1
 fi
 
