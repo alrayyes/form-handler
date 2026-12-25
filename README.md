@@ -512,7 +512,7 @@ the same files and publish nothing.
 A daily job opens a pull request when a Go patch release ships. It moves the
 `go` line in `go.mod` and the `golang` image that `scripts/go-in-docker.sh`
 runs. A new Go minor is left to a person, and once the current minor stops
-being supported the job fails to say so. It needs the `RELEASE_TOKEN` secret.
+being supported the job turns red. It needs the `RELEASE_TOKEN` secret.
 
 ## Contributing
 
