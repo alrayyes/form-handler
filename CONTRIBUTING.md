@@ -316,6 +316,10 @@ blocks a merge teaches people to skip the hooks. Product names go in
 ignore comment — both files, because Vale and LTeX keep separate dictionaries
 and neither reads the other.
 
+Both are required checks, so both run on every pull request. A required
+check filtered by path never reports on the pull requests it skips, and they
+can't merge. `scripts/test-required-checks.sh` guards that.
+
 `scripts/vale.sh` runs Vale from a
 [container image](https://github.com/alrayyes/vale) that carries both style
 packages, so nothing downloads Vale or its styles. `.ci/vale/Dockerfile` is
