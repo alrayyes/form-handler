@@ -24,8 +24,8 @@ on:
       - scripts/lint-mechanics.sh
       - scripts/test-lint-mechanics.sh
       - .github/workflows/prose.yml
-  # No paths filter on pull requests: mechanics is a required check, and one
-  # that never reports blocks the merge.
+  # No paths filter on pull requests: mechanics and style are required checks,
+  # and one that never reports blocks the merge.
   pull_request:
   workflow_dispatch:
 

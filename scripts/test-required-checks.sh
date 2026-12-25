@@ -7,7 +7,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-required="api audit codeql commits container goreleaser image integration json lint mechanics prose secrets test"
+required="api api-security audit codeql commits container goreleaser image integration json lint mechanics prose reports secrets style test"
 
 failed=0
 fail() {
@@ -21,9 +21,11 @@ for check in $required; do
     fail "no workflow defines the required check $check"
     continue
   fi
-  trigger=$(awk '/^  pull_request:/ { on = 1; next } /^  [^ ]|^[^ #]/ { on = 0 } on' "$workflow")
-  ! grep -Eq '^    paths(-ignore)?:' <<<"$trigger" ||
-    fail "$check is required, but ${workflow#"$root"/} filters pull requests by path"
+  grep -q '^  pull_request:' "$workflow" ||
+    fail "$check is required, but ${workflow#"$root"/} has no pull_request trigger"
+  trigger=$(awk '/^ *#/ { next } /^  pull_request:/ { on = 1; next } /^  [^ ]|^[^ #]/ { on = 0 } on' "$workflow")
+  ! grep -Eq '^    (paths|branches)(-ignore)?:|^    types:' <<<"$trigger" ||
+    fail "$check is required, but ${workflow#"$root"/} filters pull requests"
 done
 
 exit "$failed"
