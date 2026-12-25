@@ -36,6 +36,9 @@ step=$(grep -A3 'goreleaser/goreleaser-action@' "$release")
 grep -Fq 'version: ${{ steps.goreleaser-pin.outputs.version }}' <<<"$step" ||
   fail ".github/workflows/release.yml writes its own goreleaser version beside .ci/goreleaser/Dockerfile"
 
+copies=$(grep -lE 'goreleaser/goreleaser(:|@)[^[:space:]]' "$root"/.github/workflows/*.yml || true)
+[ -z "$copies" ] || fail "a second goreleaser pin beside .ci/goreleaser/Dockerfile, in: $copies"
+
 copies=$(grep -lE 'ltex-cli-plus(:|@)[^[:space:]]' "$root"/.github/workflows/*.yml || true)
 [ -z "$copies" ] || fail "a second ltex pin beside .ci/ltex/Dockerfile, in: $copies"
 
