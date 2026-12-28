@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.4](https://github.com/alrayyes/form-handler/compare/v2.4.3...v2.4.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/mailgun/mailgun-go/v5 ([#312](https://github.com/alrayyes/form-handler/issues/312)) ([92b33a4](https://github.com/alrayyes/form-handler/commit/92b33a4354141614bc1100661aeda63ba01c3828))
+
 ## [2.4.3](https://github.com/alrayyes/form-handler/compare/v2.4.2...v2.4.3) (2026-12-25)
 
 
